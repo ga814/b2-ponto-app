@@ -130,10 +130,13 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
     else if (!tiposRegistrados.includes('saida_final')) proximoTipo = 'saida_final';
     else proximoTipo = 'concluido';
 
-    // Regra 1: Trava de Entrada após 08:30 (Bloqueio total o restante do dia para exigir justificativa)
+    // Regra 1: Trava de Entrada após horário limite contratual (30 min de tolerância, ex: 08:30 padrão ou 07:30 para quem entra às 07:00)
     const [h, m] = hora.split(':').map(Number);
     const minutoAtual = h * 60 + m;
-    const limiteEntrada = 8 * 60 + 30; // 08:30 = 510 min
+    const colabInfo = db.data.colaboradores.find(c => c.id === id);
+    const horaEntradaPadrao = colabInfo?.horario_trabalho?.segunda_a_quinta?.entrada || '08:00';
+    const [ehP, emP] = horaEntradaPadrao.split(':').map(Number);
+    const limiteEntrada = ehP * 60 + emP + 30; // 30 min de tolerância
 
     let entradaTravada = false;
     if (!tiposRegistrados.includes('entrada') && minutoAtual > limiteEntrada) {
@@ -230,13 +233,18 @@ app.post('/api/ponto/bater', (req, res) => {
         return res.status(400).json({ error: `Você já registrou este ponto hoje às ${pontoExistente.horario}. Não é permitido bater o mesmo ponto duas vezes.` });
     }
 
-    // REGRA 3: Trava de horário de Entrada (08:00 com tolerância até 08:30)
-    // Depois das 08:30 a batida direta fica bloqueada permanentemente no dia, exigindo inclusão com justificativa ao RH
+    // REGRA 3: Trava de horário de Entrada (Tolerância de 30 min sobre horário de entrada contratual)
+    // Depois do limite (ex: 08:30 padrão ou 07:30 para quem entra às 07:00) fica bloqueado permanentemente no dia
     if (tipo === 'entrada') {
-        const limiteEntrada = 8 * 60 + 30; // 08:30 (510 min)
+        const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
+        const horaEntradaPadrao = colab?.horario_trabalho?.segunda_a_quinta?.entrada || '08:00';
+        const [ehP, emP] = horaEntradaPadrao.split(':').map(Number);
+        const limiteEntrada = ehP * 60 + emP + 30; // 30 min de tolerância
         if (minutoAtual > limiteEntrada) {
+            const hLim = Math.floor(limiteEntrada / 60).toString().padStart(2, '0');
+            const mLim = (limiteEntrada % 60).toString().padStart(2, '0');
             return res.status(400).json({
-                error: '⚠️ Horário limite de entrada excedido (após 08:30). A batida direta está bloqueada. Solicite inclusão de ponto ao RH informando a justificativa.',
+                error: `⚠️ Horário limite de entrada excedido (após ${hLim}:${mLim}). A batida direta está bloqueada. Solicite inclusão de ponto ao RH informando a justificativa.`,
                 travado_rh: true
             });
         }

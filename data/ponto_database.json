@@ -40,7 +40,21 @@
       "dados_atualizados": false,
       "atualizado_em": null,
       "dataAdmissao": "2026-06-01",
-      "ferias_gozadas_ano_corrente": true
+      "ferias_gozadas_ano_corrente": true,
+      "horario_trabalho": {
+        "segunda_a_quinta": {
+          "entrada": "07:00",
+          "saida_almoco": "12:00",
+          "retorno_almoco": "13:00",
+          "saida_final": "17:00"
+        },
+        "sexta": {
+          "entrada": "07:00",
+          "saida_almoco": "12:00",
+          "retorno_almoco": "13:00",
+          "saida_final": "16:00"
+        }
+      }
     },
     {
       "id": "colab_leonardo",
@@ -5350,8 +5364,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-03",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-03T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-03T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -5362,7 +5376,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "F6F676C1F6EB7FC5AC539BE308E582A676311B9603EE85342235FBDEF288EA93"
+      "hash_comprovante": "AC22B5AB062961FFAC3FE06C849F9888F229D53E0F90653E5ABAD7208B2BF17F"
     },
     {
       "id": "ponto_ajust_1796052646039_5lavd_saida_almoco",
@@ -5382,7 +5396,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "50CAB866DCC2E5B23E0C06963056380B03410FFDAA6C62723AFF4CA0275D6915"
+      "hash_comprovante": "78BFDE5D95AAEC7F7A07BC9B35959BE4E3ACEFC8D9FAE9946437334BED4F7635"
     },
     {
       "id": "ponto_ajust_1796052646039_co9i9_retorno_almoco",
@@ -5402,7 +5416,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "A87B1D71E29C586196B1910CF9E110D1041EEF5F43F0B62A8917C5B3FB4DF073"
+      "hash_comprovante": "4E0F7393ACAFAB0F6166C8DC5FC0606372D9AA02D622AFD591010EAE9F684258"
     },
     {
       "id": "ponto_ajust_1796052646039_6gepx_saida_final",
@@ -5410,8 +5424,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-03",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-03T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-03T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -5422,7 +5436,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "7F5B8E75505306F905CA4F752062DE22C9691A96CA654F2E79FC74A0324FC7AE"
+      "hash_comprovante": "09DCED39794CC19DADDBDA6C2CAA04B9D5D1728838D5779E5C9F0A47A11D5007"
     },
     {
       "id": "ponto_ajust_1796052646039_v2xfs_entrada",
@@ -5510,8 +5524,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-04",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-04T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-04T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -5522,7 +5536,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "50C19D0890FD43E0D43C89881476873695A8020E68C68D0F397D462A61C41431"
+      "hash_comprovante": "FAA8086061A62AF712EFC3620CEDD6EDEEEFCBEE2061FB0162FF1833D8E08048"
     },
     {
       "id": "ponto_ajust_1796052646039_56kn7_saida_almoco",
@@ -5542,7 +5556,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "5141753F2480D2E90828D3557B31D73B718092F5A5658156DD46C7079A076954"
+      "hash_comprovante": "E95B46B3C6B8C70CD537DE5FA9781BE418CB3A3273875F267D2F35315B4E53AE"
     },
     {
       "id": "ponto_ajust_1796052646039_q2uiz_retorno_almoco",
@@ -5562,7 +5576,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "E4C2DD91B694377D967657E8ABDE299CAFA690E49F3E4BD832E4035A9843F9D6"
+      "hash_comprovante": "C5DC5A3E5EA543326D79C5A47331532365BF041A106B2904C71D42D39813DB9B"
     },
     {
       "id": "ponto_ajust_1796052646039_8zvoe_saida_final",
@@ -5570,8 +5584,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-04",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-04T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-04T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -5582,7 +5596,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "AFB9E83E5F9D2D29576D9DF947425F8CDB5B692337381D512102825101E86B7B"
+      "hash_comprovante": "053A1AAA25EBF3A6899434D1944EBE9A3245440A436A371AB77D3EB2F0B68C1D"
     },
     {
       "id": "ponto_ajust_1796052646039_i2hp8_entrada",
@@ -5670,8 +5684,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-05",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-05T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-05T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -5682,7 +5696,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "BD3A2E7F9B60167BDD32FE4F8E339C3BFAF8193EFFB5A12B1F6C3608E135FC87"
+      "hash_comprovante": "3E7853C621AFBACC512F0075FB6046CB56CC82BE632E7F1E271245DAC9077CBC"
     },
     {
       "id": "ponto_ajust_1796052646039_hjku9_saida_almoco",
@@ -5702,7 +5716,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "EE5A51E178276D8FCEF4CA3D217FDCCC1748EE19C24B9956CBA40FC54C055E12"
+      "hash_comprovante": "06AC9FC2E7C42D2B67CD96DE7E22F4C397FA55E477454FA0EEB26530A86C2502"
     },
     {
       "id": "ponto_ajust_1796052646039_jnzbh_retorno_almoco",
@@ -5722,7 +5736,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "BDE99945100FF6C762C55B10112F67DC7B562C567380C01A85894DC3AB331C3F"
+      "hash_comprovante": "BDF2330CF95F46DF8FDC1A90F80BA90B07602E8320F33BE441555A1968F2CA87"
     },
     {
       "id": "ponto_ajust_1796052646039_m8cpd_saida_final",
@@ -5730,8 +5744,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-05",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-05T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-05T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -5742,7 +5756,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "92368171D790CFED2D7196C5997F4D918E8FB7C3EC37D5ABD5001533E6B616F0"
+      "hash_comprovante": "1BA16D56004307AA90DBD102FDDDCA03002396A3A20044F61F342ECE8E744DD4"
     },
     {
       "id": "ponto_ajust_1796052646039_2zklf_entrada",
@@ -5830,8 +5844,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-06",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-06T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-06T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -5842,7 +5856,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "4CA1C9C5A061E7649F1BABE25D704D19454299934B0071407AD00447C83637A5"
+      "hash_comprovante": "27ABED373D95D064975CB174614C9E9CA2A897E244A6F079ABBCBE5AE344A51C"
     },
     {
       "id": "ponto_ajust_1796052646039_x9y6w_saida_almoco",
@@ -5862,7 +5876,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "B79D23DDFB52CD42D250B3B3517B7CC36DC8D6E065908C1B1EC19B23352D5041"
+      "hash_comprovante": "16039DF420F848EFA8FF9701DC249C0CB9286F009F351944DE5BC278D6F0AA5A"
     },
     {
       "id": "ponto_ajust_1796052646039_yeviv_retorno_almoco",
@@ -5882,7 +5896,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "58B539108E4C5FC8B957ACEE5F1358078E20A849415F480873F215F538654E7F"
+      "hash_comprovante": "50A107D392D24502DE7D53D911D18BC56C0B4AFF8FB99C1153242A927FFB5E1A"
     },
     {
       "id": "ponto_ajust_1796052646039_5xzgk_saida_final",
@@ -5890,8 +5904,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-06",
-      "horario": "17:00:00",
-      "timestamp": "2026-11-06T17:00:00Z",
+      "horario": "16:00:00",
+      "timestamp": "2026-11-06T16:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -5902,7 +5916,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "EA28A7A3FB09CA533A4DE8CC8FA7A4D3BE2729C75DF98B0F542B0AC77014F1C6"
+      "hash_comprovante": "A85D8B80F77590943411B561FF55BE3D1B2B6B6031FCCF4786A84FD56206FC70"
     },
     {
       "id": "ponto_ajust_1796052646039_gb0pm_entrada",
@@ -5990,8 +6004,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-09",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-09T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-09T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -6002,7 +6016,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "65F550F8DC16595C3956B2335832BD0CF6E9287AB2019707763165F3D0AF740C"
+      "hash_comprovante": "6B139966D7C6E20178328F9C52B82B8F66F0F724FF96964A1AA464F860776E37"
     },
     {
       "id": "ponto_ajust_1796052646039_44q6q_saida_almoco",
@@ -6022,7 +6036,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "7E3642D2005F13A814CC698509C9A9FF71C3732B8D7FC733F1044455ACDABE56"
+      "hash_comprovante": "8DE80C894533B405608ADCAE79AD051571719D77E40925423220BF0E931EF280"
     },
     {
       "id": "ponto_ajust_1796052646039_2xcpj_retorno_almoco",
@@ -6042,7 +6056,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "675947E169D47237C23234008B46EF5AC31766893DA3209624CC43A5B63623AA"
+      "hash_comprovante": "A900371587547402F1353FE0711D8F76DD365155AEBF937201E75247C973CDA3"
     },
     {
       "id": "ponto_ajust_1796052646039_71zte_saida_final",
@@ -6050,8 +6064,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-09",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-09T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-09T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -6062,7 +6076,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "91CA9EDB40EE7425D47D52B39045D9709B07861D6B2B5E8613A27C2C86DC5095"
+      "hash_comprovante": "3D278027751241CB8F1775266D9AA1FB74A83D3072A399D07B11BF8D1B1EDABE"
     },
     {
       "id": "ponto_ajust_1796052646039_oyg15_entrada",
@@ -6150,8 +6164,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-10",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-10T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-10T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -6162,7 +6176,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "C911F49A3259AD73818D7F9931968603B21F239764E301D31BE156A9FA7B759A"
+      "hash_comprovante": "DE68E7E128C4427582ABFA13E3D400E6EA581AB565EA215DBADA7472BAFBAB76"
     },
     {
       "id": "ponto_ajust_1796052646039_is3wl_saida_almoco",
@@ -6182,7 +6196,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "06724BDCE8F29B9A81A7A71AEE831697222A192BE0A3DBA1004518605E40F7DF"
+      "hash_comprovante": "F49B89E8D59825AD8AF30E10CF58247DA9223CBCF17E54769B92A21CE1A6C9E0"
     },
     {
       "id": "ponto_ajust_1796052646039_laigz_retorno_almoco",
@@ -6202,7 +6216,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "CD429AA4725F8C646DC98E318EDF575B312AC4201B0DD9BFDC83A861493A4698"
+      "hash_comprovante": "257845B4D94554D68DC453434EF14A10E23CA4973126F950799F57BC70B913DA"
     },
     {
       "id": "ponto_ajust_1796052646039_fjz82_saida_final",
@@ -6210,8 +6224,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-10",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-10T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-10T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -6222,7 +6236,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "57BAAB76792FCE1C5188BA480EB009DF34ECB3D06C675B2DAD892D42B63CD00A"
+      "hash_comprovante": "FBAC2D8284B1CDAFF60939A388D7F8AF8D094A0B46667159200653304FB7A244"
     },
     {
       "id": "ponto_ajust_1796052646039_igt94_entrada",
@@ -6310,8 +6324,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-11",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-11T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-11T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -6322,7 +6336,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "2B8B6B7623093CBE845EADFEABF111136E1B09AC5EFD573A9025E0443C6E8BD5"
+      "hash_comprovante": "6C5CC8CA37F71F92AC3984C48CF198A9DC48A798E5ECFB5A7808394E393D0B33"
     },
     {
       "id": "ponto_ajust_1796052646039_wtji7_saida_almoco",
@@ -6342,7 +6356,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "D73CA24F6BCA32382CDDC72B3A077D98935B01F79467327CEFEEAF2646550E90"
+      "hash_comprovante": "622612D7FB2437531B2BC02D7D856A4A894BAA5D3B5361F60438E586C901D504"
     },
     {
       "id": "ponto_ajust_1796052646039_cyzml_retorno_almoco",
@@ -6362,7 +6376,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "1DCFFDA0AFDC7D83F731EFBB0F494C632AE43C71CA5FADD785218ECE83C17FDB"
+      "hash_comprovante": "DCB50E008498AD8500CBBA8E459208E01FEA2E3271E24B0AB68FE6D354AA884B"
     },
     {
       "id": "ponto_ajust_1796052646039_pptpg_saida_final",
@@ -6370,8 +6384,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-11",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-11T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-11T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -6382,7 +6396,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "8817BFB1E328445C4F416C84FE78FB15B7DF398DF8EDFE65A88715D9D0E4C4BA"
+      "hash_comprovante": "D8025172135E1C7F55F8742E5AD375E3BF2A4CFCA6CF4B403EB1AD53E744929D"
     },
     {
       "id": "ponto_ajust_1796052646039_eo9l7_entrada",
@@ -6470,8 +6484,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-12",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-12T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-12T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -6482,7 +6496,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "02F867075CDC840C9F83B26714897FF2D395AD9E5B491294D624A59DFFD67ED8"
+      "hash_comprovante": "2D0DA436DD5E4FA267A2B70BF4AAC027927B2041A15CB948A83EB408E2358814"
     },
     {
       "id": "ponto_ajust_1796052646040_ai7e4_saida_almoco",
@@ -6502,7 +6516,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "659E2F04BD7ADDD92285D36AE6A4A2ADF6F6AD4988EED6AEA8227E1F2A2AB422"
+      "hash_comprovante": "A114EFFE74CB3E46397D7BA5AAA0F7F39D827DAD897264911DFE9867AEB5CFEC"
     },
     {
       "id": "ponto_ajust_1796052646040_j7ujs_retorno_almoco",
@@ -6522,7 +6536,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "D14D6CECAEBDE960162F35386D60E238B5B58D6102C86D41910CD42A08978D0D"
+      "hash_comprovante": "97BA87791F97818DBB590D289F6E1BD33EAF8D8D774C4FD1B76B98B727A8FE07"
     },
     {
       "id": "ponto_ajust_1796052646040_ekaej_saida_final",
@@ -6530,8 +6544,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-12",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-12T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-12T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -6542,7 +6556,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "F60B0E0081A60C6B9DA83F5B5CD4F6C023EA0B00169A2E09B16DBB2C0541EA69"
+      "hash_comprovante": "C65617FC2245DB236EFE15C104415131FA3BE41B176A4D17A441A0EFF449158C"
     },
     {
       "id": "ponto_ajust_1796052646040_67qlz_entrada",
@@ -6630,8 +6644,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-13",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-13T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-13T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -6642,7 +6656,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "EE04832726C56B2234F851723AFFCBD8C91B89CE87AC0D97D6C6BDC0EE865D64"
+      "hash_comprovante": "DE68B9E7783AA5E38EAF7C274D8271E35713DE7CC0D9193E9E0368B481F0F9E5"
     },
     {
       "id": "ponto_ajust_1796052646040_zv2h4_saida_almoco",
@@ -6662,7 +6676,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "E041477E33874DD564C189C142090A65CF99D8CEF206E10483EAD538F10FC800"
+      "hash_comprovante": "8234AADA192B3711681FAFD833162C1B5DB135A78EBFB156E85B49EE0355CF91"
     },
     {
       "id": "ponto_ajust_1796052646040_ypdf9_retorno_almoco",
@@ -6682,7 +6696,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "965E8C7EF36DFE78EDBB648E0371F91590A222A3E9DC6193A3F4D3A68D2E1879"
+      "hash_comprovante": "A01FAF695EE4BA8E4720B2207D35CE6DADAC2088C1888B3148C5CFD2B0878A57"
     },
     {
       "id": "ponto_ajust_1796052646040_owg21_saida_final",
@@ -6690,8 +6704,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-13",
-      "horario": "17:00:00",
-      "timestamp": "2026-11-13T17:00:00Z",
+      "horario": "16:00:00",
+      "timestamp": "2026-11-13T16:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -6702,7 +6716,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "75130150296903A9F5527FDA978D10AADAA0B88412D1187D534E942F168D65EA"
+      "hash_comprovante": "455454C7B30CE0D42BF544A3BD115D116DC4D43A22E9AF381A8354934673CF3E"
     },
     {
       "id": "ponto_ajust_1796052646040_d6loh_entrada",
@@ -6790,8 +6804,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-16",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-16T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-16T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -6802,7 +6816,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "FC851A5AABD1FDCDCE6315EA54D87251FBD13B137D23DA0BE8611AFE78580604"
+      "hash_comprovante": "20E2C4FFE2E1F489BD082BF0A7364B3FC3FF3F18CD1F750760623B2F889172D7"
     },
     {
       "id": "ponto_ajust_1796052646040_wwat0_saida_almoco",
@@ -6822,7 +6836,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "846DCA93EB5F21AE4281DE75B35A9BF5C3E66961219BE512076F6A79301E22C5"
+      "hash_comprovante": "7DDB4AFCF72000D5A6B91CD5D5A89C3911B77D85D954E30726A0A937949409EB"
     },
     {
       "id": "ponto_ajust_1796052646040_aaq8p_retorno_almoco",
@@ -6842,7 +6856,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "E48B0B153A5EDB43081DB86B1FEEC610F010C7C2AEDF0F32EE2C4AA7C78474B7"
+      "hash_comprovante": "F5245B71B7F5A141A3F421068BF8829DFD6FE4B701A9612940A5808ADF81D1F0"
     },
     {
       "id": "ponto_ajust_1796052646040_yfobz_saida_final",
@@ -6850,8 +6864,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-16",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-16T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-16T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -6862,7 +6876,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "85477530D7239393AD64EB5F4783FE5BB313F6D46331C9FA5ECF57087D6D144E"
+      "hash_comprovante": "619A48DA931479F396DE64436289E7F91F4F5EBC2F1794285415806EE49189AA"
     },
     {
       "id": "ponto_ajust_1796052646040_kot7w_entrada",
@@ -6950,8 +6964,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-17",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-17T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-17T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -6962,7 +6976,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "2DE5F04CCA20B9F5B53669968BDC72FA37C39C63D4577B6C96BBCC1A0DE66215"
+      "hash_comprovante": "53F431258A7C2B09BE08BB7E8C0253DF75140F074937262C74F48B0F275B36DC"
     },
     {
       "id": "ponto_ajust_1796052646040_8rx4i_saida_almoco",
@@ -6982,7 +6996,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "9DFA20C6E36A848D3419F1459DDFFEB65E9692394A0E6F20A94C16E3049AD0AD"
+      "hash_comprovante": "002A71BF9EC6483707EAE2AC4850DD15A73B6DE969D0466FCA8BAAD421879EDE"
     },
     {
       "id": "ponto_ajust_1796052646040_llfj2_retorno_almoco",
@@ -7002,7 +7016,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "99541D1E9759E87EB435A644906BFC031ADFE4471F550925B357FEB25F642BF2"
+      "hash_comprovante": "29FAF32A2061CC0961C8220AED8E5D0F8D3D114DDEF2DFEF99E233E34884CDF6"
     },
     {
       "id": "ponto_ajust_1796052646040_e7g8y_saida_final",
@@ -7010,8 +7024,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-17",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-17T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-17T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -7022,7 +7036,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "7576E24103526A12517636394702ED7AC29E7AD19265F979977BD729FF1BB1CD"
+      "hash_comprovante": "E18627BFE754D071D1A02F12C7954BCB5FA64CF56BFEE6F03550B419E54BD823"
     },
     {
       "id": "ponto_ajust_1796052646040_ys02w_entrada",
@@ -7110,8 +7124,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-18",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-18T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-18T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -7122,7 +7136,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "97DF86EA14C0B004E432A642B54BA9621D2491AB613D3567673F927F0A272CD0"
+      "hash_comprovante": "8B8F46583C4CD2CC82605010C07004F1AE3D629D86377EA06BEAD3AD6CC19B14"
     },
     {
       "id": "ponto_ajust_1796052646041_mx5of_saida_almoco",
@@ -7142,7 +7156,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "1654E2BDB1AB04BFF57B27C0B514001B8DE57561648A4B72F873369AD5B3515E"
+      "hash_comprovante": "37DD45CC6FA1D4849C609E68D01F2D17705232DC3098913D720CFBB22882379D"
     },
     {
       "id": "ponto_ajust_1796052646041_e5vey_retorno_almoco",
@@ -7162,7 +7176,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "F6ECEB5174D96BE89FC91852C80F6766A245243C5C276C16A68B51EB6F365CC3"
+      "hash_comprovante": "8D0A286EFACDA00079D9766C7B33B41D217E9136C9C3D8D35F4E289C105B6625"
     },
     {
       "id": "ponto_ajust_1796052646041_e8qz0_saida_final",
@@ -7170,8 +7184,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-18",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-18T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-18T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -7182,7 +7196,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "F2954CD22ED02327C7B3A1E830EE4B25C05DA24284AD655A03EA63B76807A6B6"
+      "hash_comprovante": "C9160ECB8EC9F710C0F51FB293E331E0DB739321AFA9F52B4DF8072E13A4FE4B"
     },
     {
       "id": "ponto_ajust_1796052646041_2hcg1_entrada",
@@ -7270,8 +7284,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-19",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-19T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-19T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -7282,7 +7296,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "239F94D171958EE30F666117E66DFDE47534EF84D41078A71566227491222F12"
+      "hash_comprovante": "44ACE84EA60E23F531EC06964E8086F6F8FD18370A2B0838496436798047F693"
     },
     {
       "id": "ponto_ajust_1796052646041_5hctj_saida_almoco",
@@ -7302,7 +7316,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "F021E9C39D53A1203CFF547A729DDFB14E821259E1B640F0F96BACD2B4752D06"
+      "hash_comprovante": "3D784A97F55086A7729502813E9310737B826DD13E2BA4D6303C16D0B41FF48B"
     },
     {
       "id": "ponto_ajust_1796052646041_yfdq0_retorno_almoco",
@@ -7322,7 +7336,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "C436CF23952C6AA207FB52F72C7E5D8107B41B0BF4517CF670D0F38818CADCA3"
+      "hash_comprovante": "0AFB37E53001F918C05A02D61EB3293166F0468C123C653892A208CD2B607031"
     },
     {
       "id": "ponto_ajust_1796052646041_u5frt_saida_final",
@@ -7330,8 +7344,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-19",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-19T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-19T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -7342,7 +7356,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "97C431D3650ADA93A686083380B8F6CD5A4E81D7DF39E2189A3D4CD5A2910EED"
+      "hash_comprovante": "9E70268E8C3D19311AA2815B4D3DD031E2B6B938E7391C5CE7229F4339D22ABA"
     },
     {
       "id": "ponto_ajust_1796052646041_rsygn_entrada",
@@ -7430,8 +7444,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-23",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-23T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-23T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -7442,7 +7456,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "824B7188CA56622CBED75A6E3786B536CA788941F076491062E596B081921749"
+      "hash_comprovante": "336BD63AD0E3BE40A6DA19ED99C91E6AF70EF6B257FBE8D0317439B9D88210E6"
     },
     {
       "id": "ponto_ajust_1796052646041_gqm7o_saida_almoco",
@@ -7462,7 +7476,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "71246D8784474F0203D3EE77FB98628C718D4AB971FEF4B35880375290488C5F"
+      "hash_comprovante": "48478CB8DF173739BD309B2923D84BE9DA45C629FFA5C0AC232E514AB428D341"
     },
     {
       "id": "ponto_ajust_1796052646041_40jhv_retorno_almoco",
@@ -7482,7 +7496,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "9A533C3A35A41547ED577F9A4D5FB2262E87D9F395CEF70047A4648C426E814D"
+      "hash_comprovante": "6E5AE5CFB48290FA5BC7F05FD5CA003F1E8EF5654B1302316F151EA4E94B6B9C"
     },
     {
       "id": "ponto_ajust_1796052646041_c7ofz_saida_final",
@@ -7490,8 +7504,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-23",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-23T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-23T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -7502,7 +7516,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "2699CD0E2326D61C6EA1E609B123A3E0D98C8CF544772FBC103FF95635470244"
+      "hash_comprovante": "554411831F145680E895EB34FA9609FFAAA876D2D4581936371883F192CCD6EF"
     },
     {
       "id": "ponto_ajust_1796052646041_zstg4_entrada",
@@ -7590,8 +7604,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-24",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-24T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-24T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -7602,7 +7616,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "ECC1353569459A622C54E3759901AE4D99B66E1231EF69375B9274658CFCF5B1"
+      "hash_comprovante": "0BE701781EC478FF9C09806748108DADE0C4B325CE8A179B6210F33CB9F9A001"
     },
     {
       "id": "ponto_ajust_1796052646041_ozk4g_saida_almoco",
@@ -7622,7 +7636,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "6182379C28B206EF744545B44833774E93C5EB48031736BD919ECC1D958420B0"
+      "hash_comprovante": "462E3E71D0989BFCA4EB403F622A67FE2DB63B390A5592D6962BDCA7A05766E3"
     },
     {
       "id": "ponto_ajust_1796052646041_n8cya_retorno_almoco",
@@ -7642,7 +7656,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "FF1B1E5A6F9AE3471DFAECD0054FB79D68FE93B1D910C2E996B6741594C69973"
+      "hash_comprovante": "A0108A777842A6F7C1F48A1E526AAA583B81C34615A10119EE1BD90162E7D279"
     },
     {
       "id": "ponto_ajust_1796052646041_61peu_saida_final",
@@ -7650,8 +7664,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-24",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-24T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-24T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -7662,7 +7676,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "C4DD51AF4C554ED5EA3371000AB594CF6005AF17373CD842B61A8C990AECA76B"
+      "hash_comprovante": "8C660C28014B64DDE5CF068669750219147759EA0214EE378F18EEA7C06804A9"
     },
     {
       "id": "ponto_ajust_1796052646041_qfxrh_entrada",
@@ -7750,8 +7764,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-25",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-25T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-25T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -7762,7 +7776,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "79329B2A021DAB9645CA02F9F6CC7D18868B78EAD91B663B436BC8A184A84ED6"
+      "hash_comprovante": "7FDDDF7971B536F9CDD2591291D8CF4CF97734B0B52A1CF0FC61CE9AE1DB56F4"
     },
     {
       "id": "ponto_ajust_1796052646041_r3hko_saida_almoco",
@@ -7782,7 +7796,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "45A60DE7AAA17FC477AC5E6BDA2543F27CCCEF2691CA21216031EE53687A29F2"
+      "hash_comprovante": "DAC7E90DB7BC0F3517BBE652F1F876A019FA43E607D1D435E5D86DCCE76C8143"
     },
     {
       "id": "ponto_ajust_1796052646041_g3hsh_retorno_almoco",
@@ -7802,7 +7816,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "3864C30DD5F1D1DC1C57F0E1D6FA51ED1A63433A39F582BDBBD95980600D158E"
+      "hash_comprovante": "F866D76ABB289E53C8479C007CB002CDA84AFD6B52939B12AE2D9AFE5C50844D"
     },
     {
       "id": "ponto_ajust_1796052646041_7wz5n_saida_final",
@@ -7810,8 +7824,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-25",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-25T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-25T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -7822,7 +7836,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "216DB00C0A0A075A2127113EAB9A718775CB0AA95025525271B19ECB8085EAB3"
+      "hash_comprovante": "CD8E8BC3ED0ED579FAB797712650E3FADC465CEADF3933BE4AA12352BFF1FEE9"
     },
     {
       "id": "ponto_ajust_1796052646041_sod0f_entrada",
@@ -7910,8 +7924,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-26",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-26T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-26T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -7922,7 +7936,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "79FDAA549C63F664409D27321C9B1451DE7F92931A0E84196F4CB1213EAD7379"
+      "hash_comprovante": "5FB33299B185627BADEC6FB299E3A1D9CD04E197B1009CD57587540112F850EF"
     },
     {
       "id": "ponto_ajust_1796052646041_ncwod_saida_almoco",
@@ -7942,7 +7956,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "561044FFA0F61FB3BE87C534502647FAD7BA650F60F9604EE578DA53C768F1B2"
+      "hash_comprovante": "98D718372910020D3058256E9CCFBD19C5011578B2BF67F1F3E0E3F9F198C557"
     },
     {
       "id": "ponto_ajust_1796052646041_apypi_retorno_almoco",
@@ -7962,7 +7976,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "732F061FC7DD0ADE13632AEB64369BE19D76CFFD622A59D9A708AAF71B3A1AE0"
+      "hash_comprovante": "2A81882E0BB4EB02A9D6B35FB540F2396DB4E466B30E404253365CBEA6FE8A0B"
     },
     {
       "id": "ponto_ajust_1796052646041_4frr8_saida_final",
@@ -7970,8 +7984,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-26",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-26T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-26T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -7982,7 +7996,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "E09A0C2C99E681339FA57D0412D9FD098C8980981E3555B7FB1DF802A46E95D8"
+      "hash_comprovante": "2494D5E642BA420B944D84B955C2B6BEF9E3F753AAA3530EA2F8BB0F575ED1B8"
     },
     {
       "id": "ponto_ajust_1796052646041_j2n57_entrada",
@@ -7990,8 +8004,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-27",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-27T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-27T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -8002,7 +8016,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "84E5E00A1BD37748589AC3C9201F489DD282AD367D502387E8109EA60CA139C2"
+      "hash_comprovante": "2C403A2784C4C5F570B85C7315F7A1492F223AA1CD1D1623331E42769CE01078"
     },
     {
       "id": "ponto_ajust_1796052646041_i269c_saida_almoco",
@@ -8022,7 +8036,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "3F53F744AFC1D9E0340EC0C8E7BD568F9A8BE9953125FBB97FBAE5E657C9220E"
+      "hash_comprovante": "883618430EC050F7E99891D5143022F833B14324DCA40096E0BDC5412E6A5E3D"
     },
     {
       "id": "ponto_ajust_1796052646041_0ef79_retorno_almoco",
@@ -8042,7 +8056,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "D0D784983E5DB70D2AC6BA4E7F27DE59022BB82A9DC47101ADAFFA0E92A4A0E2"
+      "hash_comprovante": "157F907D45B2EAB4D1DDD8F4E83428F1CE0792E4B4C7DB0C4CEB9AF8E6A22A83"
     },
     {
       "id": "ponto_ajust_1796052646041_szviz_saida_final",
@@ -8050,8 +8064,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-27",
-      "horario": "17:00:00",
-      "timestamp": "2026-11-27T17:00:00Z",
+      "horario": "16:00:00",
+      "timestamp": "2026-11-27T16:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -8062,7 +8076,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "EBED6313818A2164692BC7F6FCFB6F3B702475E2EC7FB6CC92D37224AB30EA59"
+      "hash_comprovante": "11D42E1D9821F7C3E57E5E02BC62B1197F78CFBC9AA0F222459E61CAA5784A48"
     },
     {
       "id": "ponto_ajust_1796052646041_e4y2i_entrada",
@@ -8150,8 +8164,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-30",
-      "horario": "08:00:00",
-      "timestamp": "2026-11-30T08:00:00Z",
+      "horario": "07:00:00",
+      "timestamp": "2026-11-30T07:00:00Z",
       "tipo": "entrada",
       "latitude": null,
       "longitude": null,
@@ -8162,7 +8176,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "3344C9F40394E5EE27942E8084A55DC14152165D620993FDEC8D35B6860A7F06"
+      "hash_comprovante": "6485AF743568785A0407AE71922625D0C181676D2844B4F1EE92FEBEEBD82602"
     },
     {
       "id": "ponto_ajust_1796052646042_zh495_saida_almoco",
@@ -8182,7 +8196,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "83DDEF6E1482E21881F6F74BB9C40A5C82B60EAD510D878280F2B7C63E825833"
+      "hash_comprovante": "258F5EB695CE585E6844A51777FB504E52F26910DD9EC6C65DECE8A3696FDA44"
     },
     {
       "id": "ponto_ajust_1796052646042_ln5zt_retorno_almoco",
@@ -8202,7 +8216,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "4113870B9D4FF4854103046913B34756DA4B456900F1FE515CC4E2DC1DD16106"
+      "hash_comprovante": "4B3DC5EBCAB128B9CE8B275E09A6E72AB4AEF18925F1DCE03F5B3F96AB206513"
     },
     {
       "id": "ponto_ajust_1796052646042_v0z1v_saida_final",
@@ -8210,8 +8224,8 @@
       "colaborador_nome": "Veronica Santos Teixeira",
       "colaborador_cpf": "132.355.627-37",
       "data": "2026-11-30",
-      "horario": "18:00:00",
-      "timestamp": "2026-11-30T18:00:00Z",
+      "horario": "17:00:00",
+      "timestamp": "2026-11-30T17:00:00Z",
       "tipo": "saida_final",
       "latitude": null,
       "longitude": null,
@@ -8222,7 +8236,7 @@
       "motivo_manual": "Jornada normal cumprida (Portaria MTE 671/2021)",
       "ajustado_por": "Gabriel Vinicius (RH)",
       "ajustado_em": "30/11/2026 às 11:30",
-      "hash_comprovante": "CE801A58A466C4A2F3F8278BA4BBCA726841861462E95F406D6CADF092E67C13"
+      "hash_comprovante": "5569CD1E82065526AD9449ED2EB45F63BF960AC6FA27638E5931EC194BA4A760"
     }
   ],
   "ajustes_justificativas": [],
