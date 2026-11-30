@@ -15,7 +15,8 @@
     <link rel="icon" type="image/jpeg" href="/logo_b2_lb.jpg">
 
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
         // ========================================================
         // MÓDULO CÁLCULO DE HORAS EXTRAS & BANCO DE HORAS (COLABORADOR)
         // ========================================================
@@ -3956,6 +3957,110 @@
             <div class="pt-2">
                 <button onclick="aceitarLgpdCookies(); fecharModalLgpd();" class="w-full py-3 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider transition">
                     Entendi e Concordo
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- MODAL 15: EXTRATO COMPLETO DE HORAS & APURAÇÃO DE HORAS EXTRAS (COLABORADOR) -->
+    <div id="modalExtratoHorasColaborador" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-slate-900 text-white rounded-3xl max-w-5xl w-full p-4 sm:p-6 border border-slate-700/80 space-y-4 max-h-[92vh] flex flex-col shadow-2xl">
+            <!-- Topo do Modal -->
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 no-print">
+                <div class="flex items-center gap-3">
+                    <div id="extratoColabIniciais" class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-500 text-slate-950 font-black flex items-center justify-center text-sm shadow">
+                        CL
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 id="extratoColabNome" class="font-outfit font-black text-lg text-white">Extrato de Horas & Extras</h3>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/20 text-orange-400 border border-orange-500/30">CLT 44h</span>
+                        </div>
+                        <p id="extratoColabEmpresaCargo" class="text-xs text-slate-400">B2 Energia Solar — Colaborador</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="imprimirExtratoHoras()" class="bg-slate-800 hover:bg-slate-700 text-orange-400 hover:text-white border border-slate-700 font-bold px-3 py-1.5 rounded-xl text-xs transition flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Imprimir Extrato</span>
+                    </button>
+                    <button onclick="fecharModalExtratoHorasColaborador()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filtro de Competência (Mês/Ano) -->
+            <div class="flex items-center justify-between bg-slate-800/80 p-3 rounded-2xl border border-slate-700/80 no-print">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="calendar" class="w-4 h-4 text-orange-400"></i>
+                    <span class="text-xs font-bold text-slate-300">Competência de Apuração:</span>
+                    <select id="selectExtratoMesAno" onchange="carregarExtratoHorasColaborador()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none focus:border-orange-500 font-bold">
+                        <option value="2026-11" selected>Novembro / 2026 (Competência Vigente)</option>
+                        <option value="2026-10">Outubro / 2026</option>
+                        <option value="2026-12">Dezembro / 2026</option>
+                    </select>
+                </div>
+                <button onclick="carregarExtratoHorasColaborador()" class="text-xs text-orange-400 hover:text-orange-300 font-bold flex items-center gap-1">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>Atualizar</span>
+                </button>
+            </div>
+
+            <!-- 4 Cards de Totais e Saldo -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 no-print">
+                <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Trabalhado</span>
+                    <strong id="modalExtratoTotalTrab" class="font-outfit font-black text-lg text-white block mt-0.5">--h--</strong>
+                    <span id="modalExtratoDiasTrab" class="text-[10px] text-slate-500 block">-- dias apurados</span>
+                </div>
+                <div class="bg-slate-950/80 p-3 rounded-2xl border border-slate-800">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Carga Prevista CLT</span>
+                    <strong id="modalExtratoTotalPrev" class="font-outfit font-black text-lg text-slate-300 block mt-0.5">--h--</strong>
+                    <span class="text-[10px] text-slate-500 block">44h semanais</span>
+                </div>
+                <div class="bg-slate-950/80 p-3 rounded-2xl border border-amber-500/30 bg-amber-500/5">
+                    <span class="text-[10px] font-bold text-amber-400 uppercase tracking-wider block">Horas Extras</span>
+                    <strong id="modalExtratoTotalExtras" class="font-outfit font-black text-lg text-amber-400 block mt-0.5">+--h--</strong>
+                    <span id="modalExtratoExtrasDesc" class="text-[10px] text-amber-500/80 font-bold block">50%: +0h00 | 100%: +0h00</span>
+                </div>
+                <div class="bg-slate-950/80 p-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/5">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Saldo Banco de Horas</span>
+                    <strong id="modalExtratoSaldoBanco" class="font-outfit font-black text-lg text-emerald-400 block mt-0.5">+--h--</strong>
+                    <span id="modalExtratoSaldoBadge" class="text-[10px] text-emerald-400 font-bold block">Saldo Positivo</span>
+                </div>
+            </div>
+
+            <!-- Tabela Detalhada Dia a Dia -->
+            <div class="overflow-y-auto flex-1 border border-slate-800 rounded-2xl bg-slate-950/50">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="sticky top-0 bg-slate-800 text-slate-300 font-semibold border-b border-slate-700 text-[11px] uppercase tracking-wider">
+                        <tr>
+                            <th class="p-2.5">Dia</th>
+                            <th class="p-2.5 text-center">Entrada</th>
+                            <th class="p-2.5 text-center">Saída Alm.</th>
+                            <th class="p-2.5 text-center">Ret. Alm.</th>
+                            <th class="p-2.5 text-center">Saída Fim</th>
+                            <th class="p-2.5 text-center">Trabalhado</th>
+                            <th class="p-2.5 text-center">Previsto</th>
+                            <th class="p-2.5 text-center">Saldo / Extra</th>
+                            <th class="p-2.5">Situação & Ocorrências / RH</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelaExtratoCorpo" class="divide-y divide-slate-800/80 font-mono text-xs">
+                        <tr>
+                            <td colspan="9" class="p-8 text-center text-slate-400 font-sans">Carregando extrato detalhado...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Rodapé do Modal -->
+            <div class="flex items-center justify-between text-[11px] text-slate-500 pt-2 border-t border-slate-800 no-print">
+                <span>Espelho de Ponto Eletrônico conforme Portaria MTE nº 671/2021 (REP-P). Assinatura digital SHA-256 inviolável.</span>
+                <button onclick="fecharModalExtratoHorasColaborador()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs transition">
+                    Fechar
                 </button>
             </div>
         </div>
