@@ -15,7 +15,154 @@
     <link rel="icon" type="image/jpeg" href="/logo_b2_lb.jpg">
 
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com">
+        // ========================================================
+        // MÓDULO CÁLCULO DE HORAS EXTRAS & BANCO DE HORAS (COLABORADOR)
+        // ========================================================
+        let cacheExtratoColaborador = null;
+
+        async function carregarResumoBancoHorasCard() {
+            if (!currentUser) return;
+            try {
+                const res = await fetch(`/api/colaborador/${currentUser.id}/extrato-horas?mes=11&ano=2026`);
+                if (!res.ok) return;
+                const data = await res.json();
+                const t = data.totais;
+
+                const elTrab = document.getElementById('colabTotalTrabalhado');
+                const elExtra = document.getElementById('colabTotalExtras');
+                const elSaldo = document.getElementById('colabSaldoBanco');
+                const elBadge = document.getElementById('colabSaldoStatusBadge');
+                const elComp = document.getElementById('badgeCompetenciaExtrato');
+
+                if (elTrab) elTrab.innerText = t.totalTrabalhadoFormatado;
+                if (elExtra) elExtra.innerText = t.totalExtrasGeralFormatado;
+                if (elSaldo) elSaldo.innerText = t.saldoBancoHorasFormatado;
+                if (elComp) elComp.innerText = `${data.periodo.mesExtenso}/${data.periodo.ano}`;
+
+                if (elBadge && elSaldo) {
+                    if (t.saldoBancoHorasMinutos > 0) {
+                        elBadge.innerText = 'Saldo Positivo';
+                        elBadge.className = 'text-[9px] text-emerald-400 font-bold block';
+                        elSaldo.className = 'text-sm font-outfit text-emerald-400 block mt-0.5';
+                    } else if (t.saldoBancoHorasMinutos < 0) {
+                        elBadge.innerText = 'Horas a Compensar';
+                        elBadge.className = 'text-[9px] text-rose-400 font-bold block';
+                        elSaldo.className = 'text-sm font-outfit text-rose-400 block mt-0.5';
+                    } else {
+                        elBadge.innerText = 'Jornada em Dia';
+                        elBadge.className = 'text-[9px] text-slate-400 font-bold block';
+                        elSaldo.className = 'text-sm font-outfit text-white block mt-0.5';
+                    }
+                }
+            } catch (e) {
+                console.error('Erro ao carregar card de banco de horas:', e);
+            }
+        }
+
+        async function abrirModalExtratoHorasColaborador() {
+            if (!currentUser) return;
+            document.getElementById('modalExtratoHorasColaborador').classList.remove('hidden');
+            document.getElementById('extratoColabNome').innerText = currentUser.nome;
+            document.getElementById('extratoColabIniciais').innerText = currentUser.nome.substring(0, 2).toUpperCase();
+            document.getElementById('extratoColabEmpresaCargo').innerText = `${currentUser.empresa || 'B2 Energia Solar'} — ${currentUser.cargo || 'Colaborador'}`;
+
+            if (!document.getElementById('selectExtratoMesAno').value) {
+                document.getElementById('selectExtratoMesAno').value = '2026-11';
+            }
+
+            await carregarExtratoHorasColaborador();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function fecharModalExtratoHorasColaborador() {
+            document.getElementById('modalExtratoHorasColaborador').classList.add('hidden');
+        }
+
+        async function carregarExtratoHorasColaborador() {
+            if (!currentUser) return;
+            const inputVal = document.getElementById('selectExtratoMesAno').value || '2026-11';
+            const [ano, mes] = inputVal.split('-');
+
+            const corpo = document.getElementById('tabelaExtratoCorpo');
+            if (corpo) corpo.innerHTML = '<tr><td colspan="9" class="p-8 text-center text-slate-400">Calculando horas e espelho diário...</td></tr>';
+
+            try {
+                const res = await fetch(`/api/colaborador/${currentUser.id}/extrato-horas?mes=${parseInt(mes)}&ano=${parseInt(ano)}`);
+                const data = await res.json();
+                cacheExtratoColaborador = data;
+
+                const t = data.totais;
+                document.getElementById('modalExtratoTotalTrab').innerText = t.totalTrabalhadoFormatado;
+                document.getElementById('modalExtratoDiasTrab').innerText = `${t.diasTrabalhados} dias trabalhados`;
+                document.getElementById('modalExtratoTotalPrev').innerText = t.totalPrevistoFormatado;
+                document.getElementById('modalExtratoTotalExtras').innerText = t.totalExtrasGeralFormatado;
+                document.getElementById('modalExtratoExtrasDesc').innerText = `50%: ${t.totalExtras50Formatado} | 100%: ${t.totalExtras100Formatado}`;
+                document.getElementById('modalExtratoSaldoBanco').innerText = t.saldoBancoHorasFormatado;
+
+                const badgeSaldo = document.getElementById('modalExtratoSaldoBadge');
+                if (t.saldoBancoHorasMinutos > 0) {
+                    badgeSaldo.innerText = 'Saldo Positivo (Extras)';
+                    badgeSaldo.className = 'text-[9px] text-emerald-400 font-bold';
+                    document.getElementById('modalExtratoSaldoBanco').className = 'font-outfit font-black text-base text-emerald-400 block mt-0.5';
+                } else if (t.saldoBancoHorasMinutos < 0) {
+                    badgeSaldo.innerText = 'Horas a Compensar (Débito)';
+                    badgeSaldo.className = 'text-[9px] text-rose-400 font-bold';
+                    document.getElementById('modalExtratoSaldoBanco').className = 'font-outfit font-black text-base text-rose-400 block mt-0.5';
+                } else {
+                    badgeSaldo.innerText = 'Saldo Zerado (Em Dia)';
+                    badgeSaldo.className = 'text-[9px] text-slate-400 font-bold';
+                    document.getElementById('modalExtratoSaldoBanco').className = 'font-outfit font-black text-base text-white block mt-0.5';
+                }
+
+                // Renderizar dias
+                if (corpo) {
+                    corpo.innerHTML = data.dias.map(d => {
+                        const isFds = d.isFimDeSemana;
+                        const extraColor = d.saldoMin > 0 ? 'text-amber-400 font-bold bg-amber-500/10' : (d.saldoMin < 0 ? 'text-rose-400 font-bold bg-rose-500/10' : 'text-slate-400');
+                        return `
+                            <tr class="hover:bg-slate-700/30 transition ${isFds ? 'bg-slate-900/40 text-slate-500' : ''}">
+                                <td class="p-2.5">
+                                    <strong class="text-white block">${d.dataBR}</strong>
+                                    <span class="text-[9px] text-slate-400 uppercase font-semibold">${d.diaSemana}</span>
+                                </td>
+                                <td class="p-2.5 text-center font-mono ${d.entrada !== '--:--' ? 'text-slate-200 font-bold' : 'text-slate-600'}">${d.entrada}</td>
+                                <td class="p-2.5 text-center font-mono ${d.saidaAlmoco !== '--:--' ? 'text-slate-200 font-bold' : 'text-slate-600'}">${d.saidaAlmoco}</td>
+                                <td class="p-2.5 text-center font-mono ${d.retornoAlmoco !== '--:--' ? 'text-slate-200 font-bold' : 'text-slate-600'}">${d.retornoAlmoco}</td>
+                                <td class="p-2.5 text-center font-mono ${d.saidaFinal !== '--:--' ? 'text-slate-200 font-bold' : 'text-slate-600'}">${d.saidaFinal}</td>
+                                <td class="p-2.5 text-center font-bold ${d.minutosTrabalhados > 0 ? 'text-white' : 'text-slate-600'}">${d.horasTrabalhadasFormatada}</td>
+                                <td class="p-2.5 text-center text-slate-400">${d.metaPrevistaFormatada}</td>
+                                <td class="p-2.5 text-center">
+                                    <span class="px-1.5 py-0.5 rounded-md ${extraColor}">${d.saldoFormatado}</span>
+                                </td>
+                                <td class="p-2.5">
+                                    <div class="space-y-0.5">
+                                        <span class="block text-slate-300 font-medium">${d.situacao}</span>
+                                        ${d.teveAjuste ? `
+                                            <div class="inline-flex items-center gap-1 text-[9px] text-orange-400 bg-orange-500/10 border border-orange-500/30 px-1.5 py-0.5 rounded-md">
+                                                <i data-lucide="edit-3" class="w-2.5 h-2.5"></i>
+                                                <span>Ajuste RH: ${d.motivoAjuste} (${d.ajustadoEm || 'RH'}${d.ajustadoPor ? ' por ' + d.ajustadoPor : ''})</span>
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                if (window.lucide) lucide.createIcons();
+            } catch (e) {
+                console.error('Erro ao carregar extrato de horas:', e);
+                if (corpo) corpo.innerHTML = '<tr><td colspan="9" class="p-8 text-center text-rose-400">Erro ao carregar extrato de horas.</td></tr>';
+            }
+        }
+
+        function imprimirExtratoHoras() {
+            window.print();
+        }
+
+    </script>
     <script>
         tailwind.config = {
             theme: {
@@ -562,7 +709,7 @@
                     <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400 shrink-0 mt-0.5"></i>
                     <div>
                         <strong class="font-bold text-rose-300 block text-sm">Entrada Travada (Horário Limite: 08:30)</strong>
-                        <span>O horário limite para bater entrada era até às 08:30. A batida direta fica travada até as 11:00. Clique no botão abaixo para solicitar a inclusão ao RH com o horário exato.</span>
+                        <span>O horário limite para registrar entrada pelo aplicativo é até às 08:30. A batida direta está bloqueada. Solicite a inclusão ao RH clicando no botão abaixo informando sua justificativa.</span>
                     </div>
                 </div>
                 <button onclick="abrirModalSolicitarInclusao()" class="w-full py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs uppercase tracking-wider shadow transition flex items-center justify-center gap-1.5">
@@ -578,6 +725,58 @@
                     <strong class="font-bold text-amber-300 block">Solicitação de Entrada em Análise pelo RH</strong>
                     <span id="txtDetalhesSolicitacao">Você enviou uma solicitação de entrada. O RH está avaliando.</span>
                 </div>
+            </div>
+
+            <!-- CARD HORAS EXTRAS & BANCO DE HORAS DO COLABORADOR -->
+            <div class="bg-gradient-to-r from-slate-900 to-slate-800 rounded-3xl p-5 border border-orange-500/30 shadow-md space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center font-bold">
+                            <i data-lucide="calculator" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-outfit font-bold text-sm text-white">Banco de Horas & Horas Extras</h3>
+                            <p class="text-[10px] text-slate-400">Cálculo automático baseado na sua folha de ponto</p>
+                        </div>
+                    </div>
+                    <span id="badgeCompetenciaExtrato" class="text-[10px] font-bold bg-slate-950 border border-slate-700 text-orange-400 px-2.5 py-1 rounded-lg">Novembro/2026</span>
+                </div>
+
+                <!-- 3 Mini Cards com Métricas -->
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-slate-950/70 p-2.5 rounded-2xl border border-slate-800">
+                        <span class="text-[9px] font-bold text-slate-400 uppercase block">Trabalhado</span>
+                        <strong id="colabTotalTrabalhado" class="text-sm font-outfit text-white block mt-0.5">--h--</strong>
+                        <span class="text-[9px] text-slate-500 block">no mês</span>
+                    </div>
+                    <div class="bg-slate-950/70 p-2.5 rounded-2xl border border-slate-800">
+                        <span class="text-[9px] font-bold text-slate-400 uppercase block">Horas Extras</span>
+                        <strong id="colabTotalExtras" class="text-sm font-outfit text-amber-400 block mt-0.5">+--h--</strong>
+                        <span class="text-[9px] text-amber-500/80 font-bold block">CLT 50%/100%</span>
+                    </div>
+                    <div class="bg-slate-950/70 p-2.5 rounded-2xl border border-slate-800">
+                        <span class="text-[9px] font-bold text-slate-400 uppercase block">Saldo Banco</span>
+                        <strong id="colabSaldoBanco" class="text-sm font-outfit text-emerald-400 block mt-0.5">+--h--</strong>
+                        <span id="colabSaldoStatusBadge" class="text-[9px] text-emerald-400 font-bold block">Positivo</span>
+                    </div>
+                </div>
+
+                <!-- Botão para Abrir Extrato Detalhado Dia a Dia -->
+                <button type="button" onclick="abrirModalExtratoHorasColaborador()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-orange-400 hover:text-white border border-orange-500/30 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-95 shadow-sm">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    <span>Ver Extrato Dia a Dia & Detalhes de Horas Extras</span>
+                </button>
+            </div>
+
+            <!-- AVISO DE RETORNO DE ALMOÇO BLOQUEADO (1 HORA OBRIGATÓRIA CLT) -->
+            <div id="alertaAlmocoBloqueado" class="hidden bg-amber-950/40 border-2 border-amber-500/50 rounded-2xl p-4 text-xs text-amber-200 space-y-1.5 shadow-md">
+                <div class="flex items-center gap-2 font-bold text-amber-300">
+                    <i data-lucide="utensils" class="w-4 h-4 text-amber-400"></i>
+                    <span>Intervalo Obrigatório de Almoço em Andamento (CLT: Mínimo 1 Hora)</span>
+                </div>
+                <p id="txtAlmocoBloqueadoDesc" class="text-[11px] text-slate-300">
+                    Por lei trabalhista, o almoço deve ter no mínimo 60 minutos de descanso. O retorno fica liberado às <strong id="lblHoraLiberacaoRetorno" class="text-white underline">--:--</strong> (restam <span id="lblMinutosRestantesAlmoco" class="text-amber-300 font-bold">--</span> minutos).
+                </p>
             </div>
 
             <!-- SELEÇÃO DE ETAPA DO PONTO (COM TRAVA DE DUPLICIDADE) -->
@@ -624,6 +823,12 @@
                 <!-- AVISO DE ALMOÇO TRAVADO CASO NÃO TENHA 4H -->
                 <div id="avisoAlmocoTravado" class="hidden p-3 bg-amber-950/30 border border-amber-500/30 rounded-xl text-[11px] text-amber-200 text-center">
                     ⏳ O ponto de almoço só pode ser batido após 4 horas trabalhadas ou a partir das 11:00.
+                </div>
+
+                <!-- AVISO DE RETORNO DE ALMOÇO TRAVADO (1H CLT) -->
+                <div id="avisoRetornoAlmocoTravado" class="hidden p-3 bg-amber-950/40 border border-amber-500/40 rounded-xl text-[11px] text-amber-200 text-center space-y-1">
+                    <div class="font-bold text-amber-300">⏳ Intervalo Obrigatório de Almoço (1 Hora - CLT)</div>
+                    <div id="txtAvisoRetornoAlmoco">O retorno de almoço está bloqueado para cumprimento do descanso legal.</div>
                 </div>
 
                 <!-- BOTÃO PRINCIPAL DE BATER PONTO -->
@@ -1706,6 +1911,10 @@
         let pontosHojeCache = [];
         let entradaTravadaState = false;
         let almocoLiberadoState = true;
+        let retornoAlmocoBloqueadoState = false;
+        let minutosRestantesAlmocoState = 0;
+        let horaLiberacaoRetornoState = "";
+        let motivoBloqueioRetornoAlmocoState = "";
         let currentDocType = 'holerites';
         let currentMuralTab = 'aniversarios';
         let colaboradoresListaCache = [];
@@ -2224,6 +2433,11 @@
 
             if (selectedTipoPonto === 'saida_almoco' && !almocoLiberadoState) {
                 alert('⏳ Saída de almoço travada: você precisa ter trabalhado 4 horas ou estar na janela de almoço (11:00 às 15:00).');
+                return;
+            }
+
+            if (selectedTipoPonto === 'retorno_almoco' && retornoAlmocoBloqueadoState) {
+                alert(`⏳ Intervalo obrigatório de almoço em andamento! Por exigência da CLT, o almoço deve ter no mínimo 1 hora completa. Retorno liberado às ${horaLiberacaoRetornoState} (faltam ${minutosRestantesAlmocoState} minutos).`);
                 return;
             }
 

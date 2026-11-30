@@ -130,18 +130,17 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
     else if (!tiposRegistrados.includes('saida_final')) proximoTipo = 'saida_final';
     else proximoTipo = 'concluido';
 
-    // Regra 1: Trava de Entrada após 08:30 (até 11:00)
+    // Regra 1: Trava de Entrada após 08:30 (Bloqueio total o restante do dia para exigir justificativa)
     const [h, m] = hora.split(':').map(Number);
     const minutoAtual = h * 60 + m;
     const limiteEntrada = 8 * 60 + 30; // 08:30 = 510 min
-    const aberturaAlmoco = 11 * 60;     // 11:00 = 660 min
 
     let entradaTravada = false;
-    if (!tiposRegistrados.includes('entrada') && minutoAtual > limiteEntrada && minutoAtual < aberturaAlmoco) {
+    if (!tiposRegistrados.includes('entrada') && minutoAtual > limiteEntrada) {
         entradaTravada = true;
     }
 
-    // Regra 2: Trava de Almoço (precisa ter 4 horas de entrada OU estar entre 11:00 e 15:00)
+    // Regra 2: Trava de Saída de Almoço (precisa ter 4 horas de entrada OU estar entre 11:00 e 15:00)
     let almocoLiberado = false;
     let motivoBloqueioAlmoco = '';
     const pontoEntrada = pontosHoje.find(p => p.tipo === 'entrada');
@@ -159,6 +158,30 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
         }
     }
 
+    // Regra 3: Trava Obrigatória de Retorno de Almoço de 1 hora (60 minutos por lei CLT)
+    let retornoAlmocoBloqueado = false;
+    let minutosRestantesAlmoco = 0;
+    let horaLiberacaoRetorno = '';
+    let motivoBloqueioRetornoAlmoco = '';
+
+    const pontoSaidaAlmoco = pontosHoje.find(p => p.tipo === 'saida_almoco');
+    const pontoRetornoAlmoco = pontosHoje.find(p => p.tipo === 'retorno_almoco');
+
+    if (pontoSaidaAlmoco && !pontoRetornoAlmoco) {
+        const [sh, sm] = pontoSaidaAlmoco.horario.split(':').map(Number);
+        const minSaida = sh * 60 + sm;
+        const diff = minutoAtual - minSaida;
+        if (diff < 60) {
+            retornoAlmocoBloqueado = true;
+            minutosRestantesAlmoco = 60 - diff;
+            const totalLibera = minSaida + 60;
+            const libH = Math.floor(totalLibera / 60) % 24;
+            const libM = totalLibera % 60;
+            horaLiberacaoRetorno = `${String(libH).padStart(2, '0')}:${String(libM).padStart(2, '0')}`;
+            motivoBloqueioRetornoAlmoco = `Intervalo obrigatório de almoço em andamento (CLT: mínimo 1h). Retorno liberado às ${horaLiberacaoRetorno} (faltam ${minutosRestantesAlmoco} minutos).`;
+        }
+    }
+
     // Solicitações de inclusão pendentes de hoje
     const solicitacaoHoje = db.data.solicitacoes_inclusao.find(s => s.colaborador_id === id && s.data === dataISO && s.status === 'pendente');
 
@@ -171,6 +194,10 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
         entradaTravada,
         almocoLiberado,
         motivoBloqueioAlmoco,
+        retornoAlmocoBloqueado,
+        minutosRestantesAlmoco,
+        horaLiberacaoRetorno,
+        motivoBloqueioRetornoAlmoco,
         solicitacaoPendente: solicitacaoHoje || null
     });
 });
@@ -204,13 +231,12 @@ app.post('/api/ponto/bater', (req, res) => {
     }
 
     // REGRA 3: Trava de horário de Entrada (08:00 com tolerância até 08:30)
-    // Depois das 08:30 até as 11:00 fica travado, precisando solicitar inclusão ao RH
+    // Depois das 08:30 a batida direta fica bloqueada permanentemente no dia, exigindo inclusão com justificativa ao RH
     if (tipo === 'entrada') {
-        const limiteEntrada = 8 * 60 + 30; // 08:30
-        const aberturaAlmoco = 11 * 60;     // 11:00
-        if (minutoAtual > limiteEntrada && minutoAtual < aberturaAlmoco) {
+        const limiteEntrada = 8 * 60 + 30; // 08:30 (510 min)
+        if (minutoAtual > limiteEntrada) {
             return res.status(400).json({
-                error: '⚠️ Horário de entrada excedido (após 08:30). A batida está bloqueada até as 11:00. Clique no botão "Solicitar Inclusão ao RH" para justificar seu horário.',
+                error: '⚠️ Horário limite de entrada excedido (após 08:30). A batida direta está bloqueada. Solicite inclusão de ponto ao RH informando a justificativa.',
                 travado_rh: true
             });
         }
@@ -231,9 +257,27 @@ app.post('/api/ponto/bater', (req, res) => {
         }
     }
 
+    // REGRA 5: Trava de 1 hora completa de intervalo de Almoço (60 minutos por lei CLT)
     if (tipo === 'retorno_almoco') {
-        if (!pontosHoje.some(p => p.tipo === 'saida_almoco')) {
+        const pSaidaAlmoco = pontosHoje.find(p => p.tipo === 'saida_almoco');
+        if (!pSaidaAlmoco) {
             return res.status(400).json({ error: 'Você precisa bater a Saída de Almoço antes de bater o Retorno.' });
+        }
+        const [sh, sm] = pSaidaAlmoco.horario.split(':').map(Number);
+        const minSaida = sh * 60 + sm;
+        const diffAlmoco = minutoAtual - minSaida;
+        if (diffAlmoco < 60) {
+            const restante = 60 - diffAlmoco;
+            const totalLibera = minSaida + 60;
+            const libH = Math.floor(totalLibera / 60) % 24;
+            const libM = totalLibera % 60;
+            const horaLiberacao = `${String(libH).padStart(2, '0')}:${String(libM).padStart(2, '0')}`;
+            return res.status(400).json({
+                error: `⚠️ Intervalo de almoço de 1 hora obrigatório (CLT). Faltam ${restante} minutos para completar o tempo. Liberação às ${horaLiberacao}.`,
+                retornoAlmocoBloqueado: true,
+                minutosRestantesAlmoco: restante,
+                horaLiberacaoRetorno: horaLiberacao
+            });
         }
     }
 
@@ -534,7 +578,11 @@ app.get('/api/ponto/comprovante/:ponto_id', (req, res) => {
             tipo: ponto.tipo,
             local: ponto.local_nome,
             hash: ponto.hash_comprovante,
-            portaria: 'Portaria MTE 671/2021 — REP-P'
+            portaria: 'Portaria MTE 671/2021 — REP-P',
+            manual: !!ponto.manual,
+            motivo_manual: ponto.motivo_manual || null,
+            ajustado_em: ponto.ajustado_em || null,
+            ajustado_por: ponto.ajustado_por || null
         }
     });
 });
@@ -1144,3 +1192,229 @@ app.get('/api/gestao/folha-ponto-mensal', (req, res) => {
 });
 
 
+
+
+// ========================================================
+// 14. EXTRATO AUTOMÁTICO DE HORAS EXTRAS & BANCO DE HORAS
+// ========================================================
+app.get('/api/colaborador/:id/extrato-horas', (req, res) => {
+    const { id } = req.params;
+    const { ano, mes } = req.query;
+
+    const colab = db.data.colaboradores.find(c => c.id === id);
+    if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
+
+    const y = parseInt(ano) || 2026;
+    const m = parseInt(mes) || 11;
+    const totalDias = new Date(y, m, 0).getDate();
+
+    const feriadosNovembro = {
+        '2026-11-02': 'Feriado Nacional (Finados)',
+        '2026-11-15': 'Feriado Nacional (Proclamação da República)',
+        '2026-11-20': 'Feriado Nacional (Dia da Consciência Negra)'
+    };
+    const nomesDias = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+    let totalMinutosTrabalhados = 0;
+    let totalMinutosPrevistos = 0;
+    let totalMinutosExtras50 = 0;
+    let totalMinutosExtras100 = 0;
+    let totalMinutosDebito = 0;
+    let diasTrabalhados = 0;
+
+    const dias = [];
+
+    for (let d = 1; d <= totalDias; d++) {
+        const dStr = String(d).padStart(2, '0');
+        const mStr = String(m).padStart(2, '0');
+        const dataISO = `${y}-${mStr}-${dStr}`;
+        const dataBR = `${dStr}/${mStr}/${y}`;
+        const dt = new Date(y, m - 1, d);
+        const diaSemanaNum = dt.getDay();
+        const diaSemana = nomesDias[diaSemanaNum];
+
+        const isSabado = (diaSemanaNum === 6);
+        const isDomingo = (diaSemanaNum === 0);
+        const feriadoNome = feriadosNovembro[dataISO];
+        const isFeriado = Boolean(feriadoNome);
+        const isSexta = (diaSemanaNum === 5);
+        const isDiaUtil = (!isSabado && !isDomingo && !isFeriado);
+
+        const pontosDia = (db.data.pontos || []).filter(p => p.colaborador_id === id && p.data === dataISO);
+        const getP = (tipo) => pontosDia.find(p => p.tipo === tipo);
+
+        const pEntrada = getP('entrada');
+        const pSaidaAlmoco = getP('saida_almoco');
+        const pRetornoAlmoco = getP('retorno_almoco');
+        const pSaidaFinal = getP('saida_final');
+
+        const entrada = pEntrada ? pEntrada.horario.slice(0, 5) : '--:--';
+        const saidaAlmoco = pSaidaAlmoco ? pSaidaAlmoco.horario.slice(0, 5) : '--:--';
+        const retornoAlmoco = pRetornoAlmoco ? pRetornoAlmoco.horario.slice(0, 5) : '--:--';
+        const saidaFinal = pSaidaFinal ? pSaidaFinal.horario.slice(0, 5) : '--:--';
+
+        // Detalhes de ajuste manual
+        const ptsAjustados = pontosDia.filter(p => p.editado_manual);
+        const teveAjuste = ptsAjustados.length > 0;
+        const motivoAjuste = teveAjuste ? (ptsAjustados[0].motivo_manual || 'Ajuste autorizado pelo RH') : '';
+        const ajustadoPor = teveAjuste ? (ptsAjustados[0].ajustado_por || 'RH') : '';
+        const ajustadoEm = teveAjuste ? (ptsAjustados[0].ajustado_em || '') : '';
+
+        let minutosTrabalhados = 0;
+        if (pEntrada && pSaidaFinal) {
+            const [eH, eM] = entrada.split(':').map(Number);
+            const [sH, sM] = saidaFinal.split(':').map(Number);
+            let bruta = (sH * 60 + sM) - (eH * 60 + eM);
+
+            if (pSaidaAlmoco && pRetornoAlmoco) {
+                const [a1H, a1M] = saidaAlmoco.split(':').map(Number);
+                const [a2H, a2M] = retornoAlmoco.split(':').map(Number);
+                const alm = (a2H * 60 + a2M) - (a1H * 60 + a1M);
+                if (alm > 0) bruta -= alm;
+            } else {
+                bruta -= 60;
+            }
+            minutosTrabalhados = Math.max(0, bruta);
+        }
+
+        let metaPrevista = 0;
+        if (isDiaUtil) {
+            metaPrevista = isSexta ? (8 * 60) : (9 * 60); // 8h sexta, 9h seg-qui
+            totalMinutosPrevistos += metaPrevista;
+        }
+
+        let extra50 = 0;
+        let extra100 = 0;
+        let debito = 0;
+        let saldoDia = 0;
+        let situacao = 'Sem Registro';
+
+        if (isDomingo) situacao = 'DSR / Domingo';
+        else if (isSabado) situacao = 'Sábado Compensado';
+        else if (isFeriado) situacao = feriadoNome;
+
+        if (minutosTrabalhados > 0) {
+            diasTrabalhados++;
+            totalMinutosTrabalhados += minutosTrabalhados;
+
+            if (isDiaUtil) {
+                if (minutosTrabalhados > metaPrevista) {
+                    extra50 = minutosTrabalhados - metaPrevista;
+                    totalMinutosExtras50 += extra50;
+                    saldoDia = extra50;
+                    situacao = `Jornada Normal (+${Math.floor(extra50/60)}h${extra50%60}m extra 50%)`;
+                } else if (minutosTrabalhados < metaPrevista) {
+                    debito = metaPrevista - minutosTrabalhados;
+                    totalMinutosDebito += debito;
+                    saldoDia = -debito;
+                    situacao = `Jornada Incompleta (-${Math.floor(debito/60)}h${debito%60}m)`;
+                } else {
+                    situacao = 'Jornada Normal Cumprida';
+                }
+            } else {
+                extra100 = minutosTrabalhados;
+                totalMinutosExtras100 += extra100;
+                saldoDia = extra100;
+                situacao = `Extra 100% (+${Math.floor(extra100/60)}h${extra100%60}m)`;
+            }
+        } else if (isDiaUtil) {
+            debito = metaPrevista;
+            totalMinutosDebito += debito;
+            saldoDia = -debito;
+            situacao = 'Falta / Sem Marcação';
+        }
+
+        const fmt = (min) => {
+            if (min === 0) return '0h00';
+            const sig = min < 0 ? '-' : '+';
+            const abs = Math.abs(min);
+            const hh = Math.floor(abs / 60);
+            const mm = String(abs % 60).padStart(2, '0');
+            return `${sig}${hh}h${mm}`;
+        };
+
+        const fmtAbs = (min) => {
+            if (min <= 0) return '0h00';
+            const hh = Math.floor(min / 60);
+            const mm = String(min % 60).padStart(2, '0');
+            return `${hh}h${mm}`;
+        };
+
+        dias.push({
+            dia: d,
+            dataISO,
+            dataBR,
+            diaSemana,
+            isDiaUtil,
+            isFimDeSemana: (isSabado || isDomingo || isFeriado),
+            entrada,
+            saidaAlmoco,
+            retornoAlmoco,
+            saidaFinal,
+            minutosTrabalhados,
+            horasTrabalhadasFormatada: minutosTrabalhados > 0 ? fmtAbs(minutosTrabalhados) : '--:--',
+            metaPrevistaFormatada: metaPrevista > 0 ? fmtAbs(metaPrevista) : '--:--',
+            saldoMin: saldoDia,
+            saldoFormatado: saldoDia !== 0 ? fmt(saldoDia) : '0h00',
+            extra50Min: extra50,
+            extra100Min: extra100,
+            debitoMin: debito,
+            situacao,
+            teveAjuste,
+            motivoAjuste,
+            ajustadoPor,
+            ajustadoEm
+        });
+    }
+
+    const saldoGeralMin = (totalMinutosExtras50 + totalMinutosExtras100) - totalMinutosDebito;
+    const fmtTotal = (min) => {
+        const sig = min < 0 ? '-' : '+';
+        const abs = Math.abs(min);
+        const hh = Math.floor(abs / 60);
+        const mm = String(abs % 60).padStart(2, '0');
+        return `${sig}${hh}h${mm}`;
+    };
+    const fmtAbsTotal = (min) => {
+        const hh = Math.floor(min / 60);
+        const mm = String(min % 60).padStart(2, '0');
+        return `${hh}h${mm}`;
+    };
+
+    const mesesNomes = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+
+    res.json({
+        colaborador: {
+            id: colab.id,
+            nome: colab.nome,
+            cpf: colab.cpf,
+            cargo: colab.cargo,
+            empresa: colab.empresa
+        },
+        periodo: {
+            mes: m,
+            ano: y,
+            mesExtenso: mesesNomes[m - 1],
+            competencia: `${String(m).padStart(2, '0')}/${y}`
+        },
+        totais: {
+            diasTrabalhados,
+            totalTrabalhadoMinutos: totalMinutosTrabalhados,
+            totalTrabalhadoFormatado: fmtAbsTotal(totalMinutosTrabalhados),
+            totalPrevistoMinutos: totalMinutosPrevistos,
+            totalPrevistoFormatado: fmtAbsTotal(totalMinutosPrevistos),
+            totalExtras50Minutos: totalMinutosExtras50,
+            totalExtras50Formatado: fmtTotal(totalMinutosExtras50),
+            totalExtras100Minutos: totalMinutosExtras100,
+            totalExtras100Formatado: fmtTotal(totalMinutosExtras100),
+            totalExtrasGeralMinutos: (totalMinutosExtras50 + totalMinutosExtras100),
+            totalExtrasGeralFormatado: fmtTotal(totalMinutosExtras50 + totalMinutosExtras100),
+            totalDebitoMinutos: totalMinutosDebito,
+            totalDebitoFormatado: fmtTotal(-totalMinutosDebito),
+            saldoBancoHorasMinutos: saldoGeralMin,
+            saldoBancoHorasFormatado: fmtTotal(saldoGeralMin),
+            saldoStatus: saldoGeralMin > 0 ? 'positivo' : (saldoGeralMin < 0 ? 'negativo' : 'zerado')
+        },
+        dias
+    });
+});
