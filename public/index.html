@@ -1,0 +1,3243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>B2 Ponto | B2 Energia Solar & LB Blocos</title>
+    
+    <!-- PWA & Mobile Meta Tags -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#f97316">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="B2 Ponto">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="icon" type="image/jpeg" href="/logo_b2_lb.jpg">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        b2dark: '#080d1a',
+                        b2card: '#0f172a',
+                        b2orange: '#f97316',
+                        b2amber: '#f59e0b',
+                        b2blue: '#0284c7'
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; transition: background-color 0.2s ease, color 0.2s ease; }
+        .font-outfit { font-family: 'Outfit', sans-serif; }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 1rem); }
+        .pt-safe { padding-top: env(safe-area-inset-top, 0.5rem); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* ======================================================== */
+        /* MODO CLARO / TEMA BRANCO (SOLICITADO PELO GABRIEL)       */
+        /* ======================================================== */
+        
+        /* ======================================================== */
+        /* ALTO CONTRASTE TOTAL PARA MODO CLARO (GABRIEL)           */
+        /* CORREÇÃO DO CARD DO RELÓGIO NO MODO CLARO */
+        body.theme-light #cardRelogioPrincipal,
+        body.theme-light .bg-gradient-to-b.from-slate-800.to-slate-900 {
+            background-color: #ffffff !important;
+            background-image: none !important;
+            border: 2.5px solid #ea580c !important; /* Borda laranja B2 oficial */
+            box-shadow: 0 10px 25px -5px rgba(234, 88, 12, 0.15) !important;
+        }
+        body.theme-light #cardRelogioPrincipal .absolute {
+            display: none !important;
+        }
+        body.theme-light #liveClock {
+            color: #ea580c !important; /* Horário grande em Laranja B2 de alto contraste */
+            text-shadow: none !important;
+            font-weight: 900 !important;
+        }
+        body.theme-light #liveDate {
+            color: #0f172a !important; /* Data em preto/navy nítido */
+            font-weight: 700 !important;
+            font-size: 13px !important;
+        }
+        body.theme-light #colabGreeting {
+            color: #9a3412 !important; /* Nome do colaborador em laranja queimado escuro */
+            font-weight: 800 !important;
+        }
+        body.theme-light #cardRelogioPrincipal .bg-slate-950\/60 {
+            background-color: #f1f5f9 !important;
+            border-color: #cbd5e1 !important;
+        }
+        body.theme-light #cardRelogioPrincipal .bg-slate-950\/60 span {
+            color: #0f172a !important;
+            font-weight: 700 !important;
+        }
+
+        
+        body.theme-light #badgeQtdHoje,
+        body.theme-light .bg-slate-700 {
+            background-color: #ffedd5 !important;
+            color: #9a3412 !important;
+            border: 1px solid #fdba74 !important;
+            font-weight: 700 !important;
+        }
+
+        /* BADGES GERAIS NO MODO CLARO */
+        body.theme-light [id*="badgeTotalHoje"],
+        body.theme-light .badge-count {
+            background-color: #ffedd5 !important;
+            color: #9a3412 !important;
+            border: 1px solid #fdba74 !important;
+            font-weight: 700 !important;
+        }
+
+        /* ======================================================== */
+        body.theme-light {
+            background-color: #f8fafc !important;
+            color: #0f172a !important;
+        }
+
+        /* CARD DE NORMAS */
+        .card-normas-custom {
+            background-color: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(71, 85, 105, 0.8);
+            color: #f8fafc;
+        }
+        .text-normas-title {
+            color: #fdba74 !important;
+        }
+        .text-normas-list {
+            color: #e2e8f0 !important;
+        }
+        body.theme-light .card-normas-custom {
+            background-color: #ffffff !important;
+            border: 2px solid #ea580c !important;
+            box-shadow: 0 4px 12px rgba(234, 88, 12, 0.12) !important;
+        }
+        body.theme-light .card-normas-custom .text-normas-title {
+            color: #9a3412 !important;
+            font-size: 14px !important;
+            font-weight: 800 !important;
+        }
+        body.theme-light .card-normas-custom .text-normas-list {
+            color: #0f172a !important;
+            font-size: 13px !important;
+        }
+        body.theme-light .card-normas-custom .text-normas-list li {
+            color: #1e293b !important;
+            margin-bottom: 4px;
+        }
+        body.theme-light .card-normas-custom .text-normas-list strong {
+            color: #000000 !important;
+        }
+
+        /* ======================================================== */
+        /* CORES VERDES / EMERALD NO MODO CLARO (ESCURO E LEGÍVEL)  */
+        /* ======================================================== */
+        body.theme-light .text-emerald-400,
+        body.theme-light .text-emerald-500,
+        body.theme-light .text-green-400,
+        body.theme-light .text-green-500 {
+            color: #047857 !important; /* Verde escuro floresta nítido */
+            font-weight: 700 !important;
+        }
+        body.theme-light .bg-emerald-500\/10,
+        body.theme-light .bg-emerald-500\/20,
+        body.theme-light .bg-emerald-950\/30,
+        body.theme-light .bg-emerald-950\/40,
+        body.theme-light .bg-emerald-900\/30 {
+            background-color: #d1fae5 !important;
+            border-color: #059669 !important;
+            color: #065f46 !important;
+        }
+        body.theme-light .border-emerald-500\/20,
+        body.theme-light .border-emerald-500\/30,
+        body.theme-light .border-emerald-500\/40 {
+            border-color: #10b981 !important;
+        }
+
+        /* ======================================================== */
+        /* DEMAIS CORES DE DESTAQUE NO MODO CLARO (LEGÍVEIS)        */
+        /* ======================================================== */
+        /* ÂMBAR / AMARELO */
+        body.theme-light .text-amber-400,
+        body.theme-light .text-yellow-400 {
+            color: #b45309 !important; /* Âmbar escuro */
+            font-weight: 700 !important;
+        }
+        body.theme-light .bg-amber-500\/10,
+        body.theme-light .bg-amber-500\/20,
+        body.theme-light .bg-amber-950\/30 {
+            background-color: #fef3c7 !important;
+            border-color: #d97706 !important;
+            color: #92400e !important;
+        }
+
+        /* LARANJA */
+        body.theme-light .text-orange-400 {
+            color: #c2410c !important; /* Laranja queimado escuro */
+            font-weight: 700 !important;
+        }
+        body.theme-light .bg-orange-500\/10,
+        body.theme-light .bg-orange-500\/20 {
+            background-color: #ffedd5 !important;
+            border-color: #ea580c !important;
+            color: #9a3412 !important;
+        }
+
+        /* CIANO / AZUL */
+        body.theme-light .text-cyan-400,
+        body.theme-light .text-blue-400 {
+            color: #0369a1 !important; /* Azul petróleo escuro */
+            font-weight: 700 !important;
+        }
+        body.theme-light .bg-cyan-500\/10,
+        body.theme-light .bg-cyan-500\/20,
+        body.theme-light .bg-blue-500\/10 {
+            background-color: #e0f2fe !important;
+            border-color: #0284c7 !important;
+            color: #0369a1 !important;
+        }
+
+        /* ROXO */
+        body.theme-light .text-purple-400 {
+            color: #6b21a8 !important;
+            font-weight: 700 !important;
+        }
+        body.theme-light .bg-purple-500\/10 {
+            background-color: #f3e8ff !important;
+            border-color: #9333ea !important;
+            color: #6b21a8 !important;
+        }
+
+        /* ======================================================== */
+        /* CARDS, FUNDOS E TEXTOS NO MODO CLARO                     */
+        /* ======================================================== */
+        body.theme-light header {
+            background-color: #ffffff !important;
+            border-bottom: 2px solid #e2e8f0 !important;
+        }
+        body.theme-light [class*="bg-slate-800"] {
+            background-color: #ffffff !important;
+            border-color: #cbd5e1 !important;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -2px rgba(0,0,0,0.05) !important;
+        }
+        body.theme-light [class*="bg-slate-900"] {
+            background-color: #ffffff !important;
+            border-color: #cbd5e1 !important;
+        }
+        body.theme-light [class*="bg-slate-950"] {
+            background-color: #f1f5f9 !important;
+            border-color: #94a3b8 !important;
+        }
+        body.theme-light .text-white {
+            color: #0f172a !important;
+            font-weight: 700 !important;
+        }
+        body.theme-light .text-slate-200 {
+            color: #0f172a !important;
+        }
+        body.theme-light .text-slate-300 {
+            color: #1e293b !important;
+            font-weight: 600 !important;
+        }
+        body.theme-light .text-slate-400 {
+            color: #334155 !important;
+            font-weight: 500 !important;
+        }
+        body.theme-light .text-slate-500 {
+            color: #475569 !important;
+        }
+
+        /* BOTÕES DE SERVIÇOS NO MODO CLARO */
+        body.theme-light #gridOpcoesServicos button {
+            background-color: #ffffff !important;
+            border: 1.5px solid #e2e8f0 !important;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04) !important;
+        }
+        body.theme-light #gridOpcoesServicos button:hover {
+            background-color: #f8fafc !important;
+            border-color: #cbd5e1 !important;
+        }
+        body.theme-light #gridOpcoesServicos button .text-white {
+            color: #0f172a !important;
+        }
+
+        /* HISTÓRICO DE HOJE E COMPROVANTES */
+        body.theme-light #listaHistoricoHoje > div {
+            background-color: #f8fafc !important;
+            border: 1px solid #e2e8f0 !important;
+        }
+        body.theme-light #listaHistoricoHoje .text-white {
+            color: #0f172a !important;
+        }
+
+        /* INPUTS E FORMULÁRIOS */
+        body.theme-light input,
+        body.theme-light select,
+        body.theme-light textarea {
+            background-color: #ffffff !important;
+            color: #0f172a !important;
+            border: 1.5px solid #cbd5e1 !important;
+        }
+        body.theme-light input::placeholder {
+            color: #94a3b8 !important;
+        }
+
+    
+        /* BADGES DE STATUS DE JORNADA E REGISTROS - ULTRA ALTO CONTRASTE */
+        #badgeQtdHoje {
+            background-color: #0284c7 !important;
+            color: #ffffff !important;
+            border: 1.5px solid #38bdf8 !important;
+            font-weight: 800 !important;
+            font-size: 11px !important;
+            padding: 3px 10px !important;
+            border-radius: 9999px !important;
+        }
+        body.theme-light #badgeQtdHoje {
+            background-color: #e0f2fe !important;
+            color: #0369a1 !important;
+            border: 1.5px solid #0284c7 !important;
+            font-weight: 800 !important;
+        }
+
+        .badge-jornada-status,
+        #badgeHorasExtras {
+            background-color: #065f46 !important;
+            color: #ffffff !important;
+            border: 1.5px solid #10b981 !important;
+            font-weight: 800 !important;
+            font-size: 11px !important;
+            padding: 3px 10px !important;
+            border-radius: 9999px !important;
+            display: inline-block !important;
+        }
+        body.theme-light .badge-jornada-status,
+        body.theme-light #badgeHorasExtras {
+            background-color: #dcfce7 !important;
+            color: #15803d !important;
+            border: 1.5px solid #16a34a !important;
+            font-weight: 800 !important;
+        }
+
+        .badge-jornada-extra {
+            background-color: #b45309 !important;
+            color: #ffffff !important;
+            border: 1.5px solid #fbbf24 !important;
+            font-weight: 800 !important;
+            font-size: 11px !important;
+            padding: 3px 10px !important;
+            border-radius: 9999px !important;
+        }
+        body.theme-light .badge-jornada-extra {
+            background-color: #fef3c7 !important;
+            color: #92400e !important;
+            border: 1.5px solid #f59e0b !important;
+            font-weight: 800 !important;
+        }
+
+        /* ESTILOS DE IMPRESSÃO DA FOLHA DE PONTO EM PDF (A4) */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #folhaPontoPrintArea, #folhaPontoPrintArea * {
+                visibility: visible;
+            }
+            #folhaPontoPrintArea {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white !important;
+                color: black !important;
+                padding: 10px;
+                font-family: Arial, sans-serif;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-orange-500 selection:text-white pb-safe">
+
+    <!-- BARRA SUPERIOR / HEADER COM LOGO OFICIAL E BOTÃO DO TEMA BRANCO -->
+    <header class="bg-b2dark/95 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
+        <div class="max-w-md md:max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="voltarParaMeuPonto()">
+                <img src="/logo_b2_lb.jpg" alt="B2 & LB Blocos" class="w-10 h-10 rounded-full border-2 border-orange-500 shadow-md shadow-orange-500/20 object-cover">
+                <div>
+                    <span class="font-outfit font-black text-base tracking-tight text-white flex items-center gap-1">
+                        B2 <span class="text-orange-500">PONTO</span>
+                    </span>
+                    <span class="text-[9px] text-slate-400 font-semibold block tracking-wider uppercase">B2 Solar & LB Blocos</span>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2">
+                <!-- BOTÃO DE TEMA BRANCO / CLARO (SOL/LUA) -->
+                <button id="btnThemeToggle" onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-800 border border-slate-700 text-amber-400 hover:text-amber-300 transition shadow-sm" title="Alternar entre Fundo Branco e Escuro">
+                    <i id="themeIcon" data-lucide="sun" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Seletor de Perfil / Usuário Logado -->
+                <div id="userHeaderInfo" class="hidden flex items-center space-x-2 bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-xl text-xs">
+                    <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+                    <span id="userNameHeader" class="font-semibold text-slate-200 text-xs truncate max-w-[120px]">Gabriel</span>
+                    <span id="userRoleBadge" class="bg-orange-500/20 text-orange-400 font-bold px-1.5 py-0.5 rounded text-[9px]">RH Master</span>
+                </div>
+
+                <!-- Botão de Alternar Modo (Meu Ponto / Gestão RH) -->
+                <button id="btnToggleMode" onclick="toggleViewMode()" class="hidden bg-slate-800 hover:bg-slate-700 text-orange-400 border border-orange-500/30 px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-sm">
+                    <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+                    <span id="txtToggleMode">Painel RH</span>
+                </button>
+
+                <!-- Botão Logout -->
+                <button id="btnLogout" onclick="logout()" class="text-slate-400 hover:text-rose-400 transition p-1.5 rounded-lg" title="Sair">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- BANNER DE INSTALAR O APP (COM BOTÃO 'X' PARA FECHAR) -->
+    <div id="pwaBannerTop" class="hidden bg-gradient-to-r from-orange-600 to-amber-600 text-white px-4 py-2.5 text-xs shadow-lg transition duration-200 sticky top-16 z-30">
+        <div class="max-w-md md:max-w-5xl mx-auto flex items-center justify-between gap-3">
+            <div class="flex items-center space-x-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
+                    <i data-lucide="download" class="w-4 h-4 text-white"></i>
+                </div>
+                <div class="truncate">
+                    <strong class="font-bold block truncate">Baixar Aplicativo no Celular</strong>
+                    <span class="text-[10px] text-orange-100 block truncate">Ícone direto na sua tela inicial</span>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2 shrink-0">
+                <button onclick="acionarInstalacaoApp()" class="bg-white text-orange-600 font-black px-3 py-1 rounded-lg text-xs shadow hover:bg-orange-50 active:scale-95 transition">
+                    Instalar
+                </button>
+                <button onclick="fecharBannerPwa()" class="text-white/80 hover:text-white p-1 rounded-md" title="Fechar aviso">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTAINER PRINCIPAL -->
+    <main class="flex-1 max-w-md md:max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-5">
+
+        <!-- TELA 1: LOGIN (Design Otimizado) -->
+        <section id="viewLogin" class="pt-4 pb-8 max-w-md mx-auto">
+            <div class="bg-slate-800/90 rounded-3xl border border-slate-700/80 p-6 sm:p-8 shadow-2xl backdrop-blur-sm">
+                <div class="text-center mb-6">
+                    <div class="inline-block relative mb-3">
+                        <img src="/logo_b2_lb.jpg" alt="Logo Oficial" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-orange-500 shadow-xl shadow-orange-500/25 mx-auto object-cover">
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-outfit font-black text-white">PONTO ELETRÔNICO</h2>
+                    <p class="text-xs text-slate-400 mt-1 font-medium">B2 Energia Solar & LB Blocos Leves</p>
+                </div>
+
+                <!-- Dica de Primeiro Acesso -->
+                <div class="mb-5 p-3.5 bg-orange-950/40 border border-orange-500/30 rounded-2xl flex items-start gap-2.5 text-xs text-orange-200">
+                    <i data-lucide="key" class="w-4 h-4 text-orange-400 shrink-0 mt-0.5"></i>
+                    <div>
+                        <strong class="font-bold text-orange-300 block">Primeiro Acesso:</strong>
+                        Digite seu CPF nos dois campos (CPF e Senha). O sistema pedirá para você cadastrar sua senha pessoal e atualizar seus dados de contato.
+                    </div>
+                </div>
+
+                <form onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">CPF</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                                <i data-lucide="user" class="w-4 h-4"></i>
+                            </span>
+                            <input type="text" id="loginCpf" placeholder="000.000.000-00" required inputmode="numeric" class="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Senha</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                                <i data-lucide="lock" class="w-4 h-4"></i>
+                            </span>
+                            <input type="password" id="loginSenha" placeholder="Digite sua senha ou CPF" required class="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 transition">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-slate-950 font-outfit font-black rounded-xl shadow-lg shadow-orange-500/20 text-sm tracking-wider uppercase transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+                        <span>ENTRAR NO PONTO</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </form>
+
+                <div class="mt-6 pt-5 border-t border-slate-700/60 text-center">
+                    <p class="text-[11px] text-slate-400">Dúvidas? Procure a administração ou o RH da empresa.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TELA 2: MODO "MEU PONTO" (Visão Colaborador Mobile-First) -->
+        <section id="viewMeuPonto" class="hidden max-w-5xl mx-auto space-y-4">
+            <!-- SELETOR MOBILE ENTRE BATER PONTO E OPÇÕES (DO LADO) -->
+            <div class="lg:hidden flex bg-slate-800/90 p-1 rounded-2xl border border-slate-700 text-xs font-bold">
+                <button type="button" onclick="switchMobileColabView('ponto')" id="btnColabMobile_ponto" class="flex-1 py-2 rounded-xl bg-orange-500 text-slate-950 font-black flex items-center justify-center gap-1.5 transition shadow-sm">
+                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                    <span>Bater Ponto</span>
+                </button>
+                <button type="button" onclick="switchMobileColabView('servicos')" id="btnColabMobile_servicos" class="flex-1 py-2 rounded-xl text-slate-400 hover:text-white flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+                    <span>Opções & Serviços</span>
+                </button>
+            </div>
+
+            <!-- LAYOUT EM 2 COLUNAS LADO A LADO (PONTO À ESQUERDA, OPÇÕES À DIREITA) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- COLUNA DA ESQUERDA: RELÓGIO, GPS E BATIDA DE PONTO -->
+                <div id="colunaEsquerdaPonto" class="lg:col-span-7 space-y-4">
+            
+            <!-- CARD DO RELÓGIO PRINCIPAL -->
+            <div id="cardRelogioPrincipal" class="bg-gradient-to-b from-slate-800 to-slate-900 rounded-3xl p-6 text-white border border-slate-700/80 shadow-xl text-center relative overflow-hidden">
+                <div class="absolute -right-8 -top-8 w-32 h-32 bg-orange-500/10 rounded-full blur-xl pointer-events-none"></div>
+
+                <div class="flex items-center justify-center gap-2 mb-2">
+                    <img src="/logo_b2_lb.jpg" class="w-6 h-6 rounded-full border border-orange-400 object-cover">
+                    <span id="colabGreeting" class="text-xs font-bold text-orange-400 uppercase tracking-wider">Gabriel Vinicius</span>
+                </div>
+
+                <div id="liveClock" class="font-outfit font-black text-5xl sm:text-6xl tracking-tight text-white my-1 tabular-nums drop-shadow-sm">
+                    --:--:--
+                </div>
+                
+                <div id="liveDate" class="text-xs text-slate-400 font-semibold mt-1">
+                    Carregando data...
+                </div>
+
+                <div class="mt-3.5 inline-flex items-center gap-1.5 bg-slate-950/60 border border-slate-700 px-3 py-1 rounded-full text-[10px] text-slate-300">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span>Horário Oficial de Brasília (NTP Seguro)</span>
+                </div>
+            </div>
+
+            <!-- CARD DE LOCALIZAÇÃO GPS OBRIGATÓRIA -->
+            <div class="bg-slate-800/80 rounded-2xl p-4 border border-slate-700 flex items-center justify-between">
+                <div class="flex items-center space-x-3 min-w-0">
+                    <div id="gpsIconBox" class="w-10 h-10 rounded-xl bg-orange-950/50 border border-orange-500/40 text-orange-400 flex items-center justify-center shrink-0">
+                        <i data-lucide="map-pin" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 truncate">
+                        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Localização GPS Obrigatória</div>
+                        <div id="gpsStatusTxt" class="text-xs font-bold text-slate-200 truncate">Detectando satélites...</div>
+                    </div>
+                </div>
+                <button onclick="requestGps()" class="text-xs font-bold text-orange-400 bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/30 px-3 py-1.5 rounded-xl transition shrink-0 flex items-center gap-1">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                    <span>Atualizar</span>
+                </button>
+            </div>
+
+            <!-- AVISO DE TRAVA DE ENTRADA (APÓS 08:30) -->
+            <div id="alertaEntradaTravada" class="hidden bg-rose-950/40 border-2 border-rose-500/50 rounded-2xl p-4 text-xs text-rose-200 space-y-2.5">
+                <div class="flex items-start gap-2.5">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400 shrink-0 mt-0.5"></i>
+                    <div>
+                        <strong class="font-bold text-rose-300 block text-sm">Entrada Travada (Horário Limite: 08:30)</strong>
+                        <span>O horário limite para bater entrada era até às 08:30. A batida direta fica travada até as 11:00. Clique no botão abaixo para solicitar a inclusão ao RH com o horário exato.</span>
+                    </div>
+                </div>
+                <button onclick="abrirModalSolicitarInclusao()" class="w-full py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs uppercase tracking-wider shadow transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    <span>Solicitar Inclusão de Ponto ao RH (Horário Atual)</span>
+                </button>
+            </div>
+
+            <!-- AVISO DE SOLICITAÇÃO DE INCLUSÃO JÁ ENVIADA HOJE -->
+            <div id="alertaSolicitacaoPendente" class="hidden bg-amber-950/40 border border-amber-500/40 rounded-2xl p-3.5 text-xs text-amber-200 flex items-center gap-2.5">
+                <i data-lucide="clock" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                <div>
+                    <strong class="font-bold text-amber-300 block">Solicitação de Entrada em Análise pelo RH</strong>
+                    <span id="txtDetalhesSolicitacao">Você enviou uma solicitação de entrada. O RH está avaliando.</span>
+                </div>
+            </div>
+
+            <!-- SELEÇÃO DE ETAPA DO PONTO (COM TRAVA DE DUPLICIDADE) -->
+            <div class="bg-slate-800/90 rounded-3xl p-5 border border-slate-700/80 shadow-md space-y-4">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5 text-center">
+                        Etapas da Jornada de Hoje
+                    </label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="selectPontoType('entrada')" id="btnType_entrada" class="p-3 rounded-2xl border border-slate-700 bg-slate-900 text-left transition flex items-center justify-between">
+                            <div>
+                                <span class="font-bold text-xs block">1. Entrada</span>
+                                <span id="subTxt_entrada" class="text-[10px] text-slate-400">Padrão 08:00</span>
+                            </div>
+                            <div id="statusDot_entrada" class="w-2.5 h-2.5 rounded-full bg-slate-600"></div>
+                        </button>
+
+                        <button type="button" onclick="selectPontoType('saida_almoco')" id="btnType_saida_almoco" class="p-3 rounded-2xl border border-slate-700 bg-slate-900 text-left transition flex items-center justify-between">
+                            <div>
+                                <span class="font-bold text-xs block">2. Saída Almoço</span>
+                                <span id="subTxt_saida_almoco" class="text-[10px] text-slate-400">11:00 às 15:00</span>
+                            </div>
+                            <div id="statusDot_saida_almoco" class="w-2.5 h-2.5 rounded-full bg-slate-600"></div>
+                        </button>
+
+                        <button type="button" onclick="selectPontoType('retorno_almoco')" id="btnType_retorno_almoco" class="p-3 rounded-2xl border border-slate-700 bg-slate-900 text-left transition flex items-center justify-between">
+                            <div>
+                                <span class="font-bold text-xs block">3. Retorno Almoço</span>
+                                <span id="subTxt_retorno_almoco" class="text-[10px] text-slate-400">Retorno</span>
+                            </div>
+                            <div id="statusDot_retorno_almoco" class="w-2.5 h-2.5 rounded-full bg-slate-600"></div>
+                        </button>
+
+                        <button type="button" onclick="selectPontoType('saida_final')" id="btnType_saida_final" class="p-3 rounded-2xl border border-slate-700 bg-slate-900 text-left transition flex items-center justify-between">
+                            <div>
+                                <span class="font-bold text-xs block">4. Saída Final</span>
+                                <span id="subTxt_saida_final" class="text-[10px] text-slate-400">Fim do expediente</span>
+                            </div>
+                            <div id="statusDot_saida_final" class="w-2.5 h-2.5 rounded-full bg-slate-600"></div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- AVISO DE ALMOÇO TRAVADO CASO NÃO TENHA 4H -->
+                <div id="avisoAlmocoTravado" class="hidden p-3 bg-amber-950/30 border border-amber-500/30 rounded-xl text-[11px] text-amber-200 text-center">
+                    ⏳ O ponto de almoço só pode ser batido após 4 horas trabalhadas ou a partir das 11:00.
+                </div>
+
+                <!-- BOTÃO PRINCIPAL DE BATER PONTO -->
+                <button id="btnRegistrarPonto" onclick="baterPonto()" class="w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-orange-500 via-amber-500 to-orange-500 hover:from-orange-600 hover:to-amber-600 text-slate-950 font-outfit font-black text-base sm:text-lg tracking-wider uppercase shadow-lg shadow-orange-500/25 transition transform active:scale-[0.98] flex items-center justify-center gap-2.5">
+                    <i data-lucide="fingerprint" class="w-6 h-6"></i>
+                    <span id="btnPontoText">CONFIRMAR PONTO COM GPS 📍</span>
+                </button>
+            </div>
+
+            <!-- REGISTROS DE HOJE & CÁLCULO DE HORAS EXTRAS -->
+            <div class="bg-slate-800/90 rounded-3xl p-5 border border-slate-700/80 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-outfit font-bold text-sm text-slate-200 flex items-center gap-1.5">
+                        <i data-lucide="history" class="w-4 h-4 text-orange-400"></i>
+                        <span>Batidas Registradas Hoje</span>
+                    </h3>
+                    <span id="badgeQtdHoje" class="text-[10px] font-bold bg-slate-700 text-slate-300 px-2 py-0.5 rounded-full">0 registros</span>
+                </div>
+
+                <div id="listaPontosHoje" class="space-y-2">
+                    <p class="text-xs text-slate-400 text-center py-3">Nenhum ponto registrado hoje.</p>
+                </div>
+
+                <!-- Resumo de Horas Extras de Hoje -->
+                <div id="boxHorasExtrasHoje" class="hidden pt-3 border-t border-slate-700/60 flex items-center justify-between text-xs">
+                    <span class="text-slate-400 font-medium">Jornada Realizada: <strong id="txtTotalHorasHoje" class="text-white">0h00</strong></span>
+                    <span id="badgeHorasExtras" class="px-2 py-0.5 rounded-md font-bold bg-amber-500/20 text-amber-300 text-[11px]">+0h00 Extra</span>
+                </div>
+            </div>
+
+            </div> <!-- FIM DA COLUNA DA ESQUERDA -->
+
+                <!-- COLUNA DA DIREITA: OPÇÕES E SERVIÇOS DO LADO (SOLICITADO PELO GABRIEL) -->
+                <div id="colunaDireitaServicos" class="hidden lg:block lg:col-span-5 space-y-4">
+                    <div class="bg-slate-800/90 rounded-3xl p-5 border border-slate-700/80 shadow-md space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center font-bold">
+                                    <i data-lucide="grid" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-outfit font-bold text-sm text-white">Opções & Serviços</h3>
+                                    <p class="text-[10px] text-slate-400">Acesse férias, holerites e atestados</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Grid de Atalhos Lado a Lado -->
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <!-- 1. Anexar Atestado -->
+                            <button onclick="abrirModalAtestado()" class="bg-slate-900 hover:bg-slate-800/90 p-3.5 rounded-2xl border border-slate-700/80 text-left transition flex flex-col justify-between group active:scale-95 shadow-sm">
+                                <div class="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+                                    <i data-lucide="file-plus" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <span class="font-bold text-xs text-white block">Atestados</span>
+                                    <span class="text-[10px] text-slate-400">Enviar ao RH</span>
+                                </div>
+                            </button>
+
+                            <!-- 2. Minhas Férias -->
+                            <button onclick="abrirModalFerias()" class="bg-slate-900 hover:bg-slate-800/90 p-3.5 rounded-2xl border border-slate-700/80 text-left transition flex flex-col justify-between group active:scale-95 shadow-sm">
+                                <div class="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+                                    <i data-lucide="palmtree" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <span class="font-bold text-xs text-white block">Férias</span>
+                                    <span id="badgeSaldoFeriasCard" class="text-[10px] text-amber-400 font-bold">Calcular Saldo</span>
+                                </div>
+                            </button>
+
+                            <!-- 3. Meus Holerites -->
+                            <button onclick="abrirModalDocumentos('holerites')" class="bg-slate-900 hover:bg-slate-800/90 p-3.5 rounded-2xl border border-slate-700/80 text-left transition flex flex-col justify-between group active:scale-95 shadow-sm">
+                                <div class="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+                                    <i data-lucide="receipt" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <span class="font-bold text-xs text-white block">Holerites</span>
+                                    <span class="text-[10px] text-slate-400">Contracheques</span>
+                                </div>
+                            </button>
+
+                            <!-- 4. Treinamentos & Certificados -->
+                            <button onclick="abrirModalDocumentos('certificados')" class="bg-slate-900 hover:bg-slate-800/90 p-3.5 rounded-2xl border border-slate-700/80 text-left transition flex flex-col justify-between group active:scale-95 shadow-sm">
+                                <div class="w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+                                    <i data-lucide="award" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <span class="font-bold text-xs text-white block">Treinamentos</span>
+                                    <span class="text-[10px] text-slate-400">Certificados NR</span>
+                                </div>
+                            </button>
+
+                            <!-- 5. Documentos Assinados -->
+                            <button onclick="abrirModalDocumentos('documentos')" class="bg-slate-900 hover:bg-slate-800/90 p-3.5 rounded-2xl border border-slate-700/80 text-left transition flex flex-col justify-between group active:scale-95 shadow-sm">
+                                <div class="w-8 h-8 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+                                    <i data-lucide="file-check" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <span class="font-bold text-xs text-white block">Documentos</span>
+                                    <span class="text-[10px] text-slate-400">Termos e EPIs</span>
+                                </div>
+                            </button>
+
+                            <!-- 6. Minha Equipe & Aniversariantes -->
+                            <button onclick="abrirModalMuralEquipe()" class="bg-slate-900 hover:bg-slate-800/90 p-3.5 rounded-2xl border border-slate-700/80 text-left transition flex flex-col justify-between group active:scale-95 shadow-sm">
+                                <div class="w-8 h-8 rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-400 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+                                    <i data-lucide="users" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <span class="font-bold text-xs text-white block">Minha Equipe</span>
+                                    <span class="text-[10px] text-orange-400 font-bold">Aniversários</span>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Card Informativo de Jornada da B2 e LB -->
+                    <div id="cardNormasEmpresa" class="card-normas-custom rounded-2xl p-4 border text-xs space-y-2.5 shadow-sm">
+                        <div class="flex items-center gap-2 font-bold text-sm text-normas-title">
+                            <div class="w-6 h-6 rounded-lg bg-orange-500/20 text-orange-600 flex items-center justify-center">
+                                <i data-lucide="info" class="w-4 h-4"></i>
+                            </div>
+                            <span class="tracking-wide">Normas da Empresa</span>
+                        </div>
+                        <ul class="text-xs space-y-1.5 list-disc list-inside text-normas-list font-medium">
+                            <li><strong class="font-bold">Horário de entrada:</strong> 08:00 (tolerância limite até 08:30)</li>
+                            <li><strong class="font-bold">Almoço liberado:</strong> após 4h trabalhadas (das 11:00 às 15:00)</li>
+                            <li><strong class="font-bold">Dúvidas ou ajustes:</strong> Procure a Gestão de RH / Gabriel</li>
+                        </ul>
+                    </div>
+                </div> <!-- FIM DA COLUNA DA DIREITA -->
+            </div> <!-- FIM DO GRID 2 COLUNAS LADO A LADO -->
+        </section>
+
+        <!-- TELA 3: PAINEL DE GESTÃO / RH (ACESSO MASTER DO GABRIEL) -->
+        <section id="viewGestaoRH" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-800">
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-outfit font-black text-white flex items-center gap-2">
+                        <span>Painel de Gestão & RH Master</span>
+                        <span class="text-xs bg-orange-500/20 text-orange-400 px-2 py-0.5 rounded-full font-bold">Admin Gabriel</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Edição total de colaboradores, controle de jornada e ajuste de ponto — B2 Solar & LB Blocos</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="abrirModalNovoColaborador()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-xl text-xs transition flex items-center gap-1.5 shadow">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Novo Colaborador</span>
+                    </button>
+                    <button onclick="abrirModalFolhaPontoMensal()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-2 rounded-xl text-xs transition flex items-center gap-1.5 shadow">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                        <span>Folha de Ponto (PDF)</span>
+                    </button>
+                    <button onclick="abrirModalAnexarRh()"  class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-orange-400 font-bold px-3 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
+                        <i data-lucide="paperclip" class="w-4 h-4"></i>
+                        <span>Anexar Documento</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Total Ativos</span>
+                    <div id="kpiTotalAtivos" class="font-outfit font-black text-2xl text-white">0</div>
+                </div>
+                <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Presentes Hoje</span>
+                    <div id="kpiPresentes" class="font-outfit font-black text-2xl text-emerald-400">0</div>
+                </div>
+                <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Em Almoço</span>
+                    <div id="kpiAlmoco" class="font-outfit font-black text-2xl text-amber-400">0</div>
+                </div>
+                <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Solicitações Pendentes</span>
+                    <div id="kpiSolicPendentes" class="font-outfit font-black text-2xl text-rose-400">0</div>
+                </div>
+            </div>
+
+            <!-- Abas do RH -->
+            <div class="flex border-b border-slate-800 space-x-4 text-xs font-bold overflow-x-auto no-scrollbar">
+                <button onclick="switchRhTab('diario')" id="tabBtn_diario" class="pb-2.5 border-b-2 border-orange-500 text-orange-400 flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="calendar" class="w-4 h-4"></i>
+                    <span>Controle Diário (Editar Pontos)</span>
+                </button>
+                <button onclick="switchRhTab('colaboradores')" id="tabBtn_colaboradores" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Equipe & Atualização Cadastral</span>
+                </button>
+                <button onclick="switchRhTab('solicitacoes')" id="tabBtn_solicitacoes" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="inbox" class="w-4 h-4"></i>
+                    <span>Aprovações</span>
+                </button>
+                <button onclick="switchRhTab('espelho')" id="tabBtn_espelho" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    <span>Espelho de Ponto</span>
+                </button>
+            </div>
+
+            <!-- 1. Tabela Diária COM BOTÃO PARA GABRIEL EDITAR O PONTO -->
+            <div id="rhTab_diario" class="space-y-4">
+                <div class="flex items-center justify-between gap-3 bg-slate-800 p-3 rounded-2xl border border-slate-700 text-xs">
+                    <div class="flex items-center space-x-2">
+                        <button onclick="changeDate(-1)" class="p-1.5 bg-slate-700 rounded-lg text-slate-300 hover:bg-slate-600 transition">
+                            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <input type="date" id="filtroDataDiario" onchange="carregarPontosDiarios()" class="bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-lg text-white font-bold text-xs">
+                        <button onclick="changeDate(1)" class="p-1.5 bg-slate-700 rounded-lg text-slate-300 hover:bg-slate-600 transition">
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+
+                    <div class="text-[11px] text-orange-400 font-semibold flex items-center gap-1">
+                        <i data-lucide="info" class="w-3.5 h-3.5"></i>
+                        <span>Clique em <strong>✏️ Ajustar</strong> para alterar qualquer batida</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800 rounded-2xl border border-slate-700 overflow-hidden shadow">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-900/80 text-slate-400 font-bold uppercase border-b border-slate-700">
+                                <tr>
+                                    <th class="py-3 px-4">Colaborador</th>
+                                    <th class="py-3 px-3 text-center">Entrada</th>
+                                    <th class="py-3 px-3 text-center">Saída Alm.</th>
+                                    <th class="py-3 px-3 text-center">Ret. Alm.</th>
+                                    <th class="py-3 px-3 text-center">Saída Fin.</th>
+                                    <th class="py-3 px-3 text-center">Status</th>
+                                    <th class="py-3 px-3 text-center">Ações (Admin)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelaPontoDiarioBody" class="divide-y divide-slate-700/60"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Gestão Completa de Colaboradores & Acompanhamento de Dados -->
+            <div id="rhTab_colaboradores" class="hidden space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-800 p-4 rounded-2xl border border-slate-700">
+                    <div>
+                        <h3 class="font-outfit font-bold text-sm text-white flex items-center gap-2">
+                            <span>Acompanhamento Cadastral da Equipe</span>
+                            <span id="badgeProgressoCadastros" class="bg-emerald-500/20 text-emerald-400 text-xs px-2 py-0.5 rounded-full font-bold">0 de 0 atualizados</span>
+                        </h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Acompanhe quem já atualizou Nascimento, Telefone e E-mail ou altere os dados diretamente.</p>
+                    </div>
+                    <button onclick="abrirModalNovoColaborador()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2 rounded-xl text-xs transition flex items-center gap-1.5 shadow shrink-0">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Adicionar Novo</span>
+                    </button>
+                </div>
+
+                <div id="colaboradoresGridGestao" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- 3. Solicitações de Inclusão de Ponto e Atestados -->
+            <div id="rhTab_solicitacoes" class="hidden space-y-5">
+                <!-- Solicitações de Inclusão de Ponto -->
+                <div class="bg-slate-800 rounded-2xl p-4 border border-slate-700 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-outfit font-bold text-sm text-white flex items-center gap-2">
+                            <i data-lucide="clock" class="w-4 h-4 text-orange-400"></i>
+                            <span>Solicitações de Inclusão de Ponto (Horário Real Gravado)</span>
+                        </h3>
+                    </div>
+                    <div id="listaSolicitacoesRh" class="space-y-2 text-xs">
+                        <p class="text-slate-400 py-3 text-center">Carregando solicitações...</p>
+                    </div>
+                </div>
+
+                <!-- Atestados Médicos Recebidos -->
+                <div class="bg-slate-800 rounded-2xl p-4 border border-slate-700 space-y-3">
+                    <h3 class="font-outfit font-bold text-sm text-white flex items-center gap-2">
+                        <i data-lucide="file-text" class="w-4 h-4 text-rose-400"></i>
+                        <span>Atestados Médicos para Análise</span>
+                    </h3>
+                    <div id="listaAtestadosRh" class="space-y-2 text-xs">
+                        <p class="text-slate-400 py-3 text-center">Nenhum atestado pendente no momento.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Espelho de Ponto -->
+            <div id="rhTab_espelho" class="hidden space-y-4">
+                <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="selectEspelhoColab" onchange="carregarEspelhoPonto()" class="bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl text-xs font-bold text-white"></select>
+                        <input type="month" id="selectEspelhoMes" onchange="carregarEspelhoPonto()" class="bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl text-xs font-bold text-white">
+                    </div>
+                    <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold px-3 py-2 rounded-xl text-xs flex items-center gap-1.5">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>Imprimir Espelho</span>
+                    </button>
+                </div>
+
+                <div class="bg-white text-slate-900 p-6 rounded-2xl border border-slate-200 text-xs space-y-4">
+                    <div class="flex items-center justify-between border-b pb-4">
+                        <div>
+                            <h3 class="font-outfit font-black text-base text-slate-900">ESPELHO DE PONTO INDIVIDUAL</h3>
+                            <p class="text-[10px] text-slate-500 font-semibold uppercase">B2 Energia Solar & LB Blocos — Portaria MTE 671/2021</p>
+                        </div>
+                        <div class="text-right text-[11px] font-mono">
+                            <span id="espelhoNome" class="font-bold block text-slate-900">-</span>
+                            <span id="espelhoCpf" class="text-slate-500 block">-</span>
+                        </div>
+                    </div>
+                    <table class="w-full text-left border text-[11px]">
+                        <thead class="bg-slate-100 font-bold border-b">
+                            <tr>
+                                <th class="p-2 border">Data</th>
+                                <th class="p-2 border text-center">Entrada</th>
+                                <th class="p-2 border text-center">Saída Alm.</th>
+                                <th class="p-2 border text-center">Ret. Alm.</th>
+                                <th class="p-2 border text-center">Saída Fin.</th>
+                                <th class="p-2 border text-center">Situação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="espelhoTabelaBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ======================================================== -->
+    <!-- MODAL 1: ATUALIZAÇÃO CADASTRAL OBRIGATÓRIA               -->
+    <!-- ======================================================== -->
+    <div id="modalAtualizacaoCadastral" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 rounded-3xl max-w-sm w-full p-6 border border-orange-500/50 shadow-2xl text-white space-y-4">
+            <div class="text-center">
+                <div class="w-12 h-12 rounded-2xl bg-orange-500/20 text-orange-400 mx-auto flex items-center justify-center mb-2">
+                    <i data-lucide="contact" class="w-6 h-6"></i>
+                </div>
+                <h3 class="font-outfit font-black text-xl text-white">Atualização Cadastral</h3>
+                <p class="text-xs text-slate-400 mt-1">Por favor, confirme seus dados de contato para mantermos o seu cadastro atualizado na empresa.</p>
+            </div>
+
+            <form onsubmit="handleSalvarAtualizacaoCadastral(event)" class="space-y-3.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Data de Nascimento</label>
+                    <input type="date" id="cadNascimento" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Telefone / WhatsApp</label>
+                    <input type="tel" id="cadTelefone" placeholder="(27) 99999-9999" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">E-mail Pessoal ou Corporativo</label>
+                    <input type="email" id="cadEmail" placeholder="seuemail@exemplo.com" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                </div>
+
+                <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 text-slate-950 font-outfit font-black rounded-xl text-xs uppercase tracking-wider shadow-lg shadow-orange-500/20 transition">
+                    Confirmar e Acessar o Ponto
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: AJUSTAR PONTO (ADMIN GABRIEL) -->
+    <div id="modalAjustarPonto" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 text-white rounded-3xl max-w-sm w-full p-6 border border-orange-500/50 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-5 h-5 text-orange-400"></i>
+                    <div>
+                        <h3 class="font-outfit font-bold text-base text-white">Ajustar Ponto (Admin Master)</h3>
+                        <p id="ajusteColabNome" class="text-[11px] text-orange-400 font-semibold">Gabriel Vinicius Serpa</p>
+                    </div>
+                </div>
+                <button onclick="fecharModalAjustarPonto()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleSalvarAjustePonto(event)" class="space-y-3 text-xs">
+                <input type="hidden" id="ajusteColabId">
+                <input type="hidden" id="ajusteData">
+
+                <div class="p-2.5 bg-slate-900 rounded-xl border border-slate-700 text-slate-300">
+                    Data do Ponto: <strong id="ajusteDataFormatada" class="text-white">27/11/2026</strong>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">1. Entrada</label>
+                        <input type="time" step="1" id="ajusteHorario_entrada" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-xl text-emerald-400 font-mono font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">2. Saída Almoço</label>
+                        <input type="time" step="1" id="ajusteHorario_saida_almoco" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-xl text-amber-400 font-mono font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">3. Retorno Almoço</label>
+                        <input type="time" step="1" id="ajusteHorario_retorno_almoco" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-xl text-emerald-400 font-mono font-bold text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">4. Saída Final</label>
+                        <input type="time" step="1" id="ajusteHorario_saida_final" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-xl text-orange-400 font-mono font-bold text-xs">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Motivo do Ajuste (Obrigatório por Lei)</label>
+                    <input type="text" id="ajusteMotivo" placeholder="Ex: Ajuste autorizado pelo Diretor Gabriel" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                    <button type="submit" class="flex-1 py-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 text-slate-950 font-outfit font-black rounded-xl text-xs uppercase tracking-wider shadow">
+                        Salvar Horários
+                    </button>
+                    <button type="button" onclick="limparHorariosAjuste()" class="px-3 py-3 bg-slate-800 hover:bg-slate-700 text-rose-400 font-bold rounded-xl text-xs" title="Limpar todos os campos">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: EDITAR / CADASTRAR COLABORADOR (MODIFICAR TUDO) -->
+    <div id="modalEditarColaborador" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 text-white rounded-3xl max-w-md w-full p-6 border border-slate-700 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="user-cog" class="w-5 h-5 text-orange-400"></i>
+                    <h3 id="tituloModalColab" class="font-outfit font-bold text-base text-white">Editar Colaborador</h3>
+                </div>
+                <button onclick="fecharModalColaborador()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleSalvarColaborador(event)" class="space-y-3 text-xs">
+                <input type="hidden" id="editColabId">
+
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Nome Completo</label>
+                    <input type="text" id="editColabNome" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">CPF</label>
+                        <input type="text" id="editColabCpf" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Matrícula</label>
+                        <input type="text" id="editColabMatricula" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Telefone / WhatsApp</label>
+                        <input type="tel" id="editColabTelefone" placeholder="(27) 99999-9999" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">E-mail</label>
+                        <input type="email" id="editColabEmail" placeholder="email@exemplo.com" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Cargo</label>
+                        <input type="text" id="editColabCargo" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Empresa</label>
+                        <select id="editColabEmpresa" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-bold">
+                            <option value="B2 Energia Solar">B2 Energia Solar</option>
+                            <option value="LB Blocos Leves">LB Blocos Leves</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Data de Admissão</label>
+                        <input type="date" id="editColabAdmissao" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Data de Nascimento</label>
+                        <input type="date" id="editColabNascimento" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Perfil de Acesso</label>
+                        <select id="editColabPerfil" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                            <option value="colaborador">Colaborador Comum</option>
+                            <option value="admin">Administrador (RH / Diretor)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Status</label>
+                        <select id="editColabAtivo" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                            <option value="true">Ativo</option>
+                            <option value="false">Inativo / Desligado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="p-3 bg-slate-900 rounded-xl border border-slate-700/80">
+                    <label class="block font-bold text-orange-400 mb-1">Alterar Senha de Acesso</label>
+                    <input type="text" id="editColabNovaSenha" placeholder="Deixe em branco para manter a atual" class="w-full p-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs">
+                    <span class="text-[10px] text-slate-500 block mt-1">Dica: Se preencher, substituirá a senha imediatamente.</span>
+                </div>
+
+                <div class="pt-2 flex items-center justify-between gap-2">
+                    <button type="submit" class="flex-1 py-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 text-slate-950 font-outfit font-black rounded-xl text-xs uppercase tracking-wider shadow">
+                        Salvar Dados
+                    </button>
+                    <button type="button" id="btnExcluirColab" onclick="handleExcluirColaborador()" class="hidden px-3 py-3 bg-rose-950 hover:bg-rose-900 border border-rose-600 text-rose-400 font-bold rounded-xl text-xs" title="Excluir Colaborador">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 4: PRIMEIRO ACESSO / CADASTRAR SENHA -->
+    <div id="modalPrimeiroAcesso" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 rounded-3xl max-w-sm w-full p-6 border border-slate-700 text-white space-y-4">
+            <div class="text-center">
+                <div class="w-12 h-12 rounded-2xl bg-orange-500/20 text-orange-400 mx-auto flex items-center justify-center mb-2">
+                    <i data-lucide="key-round" class="w-6 h-6"></i>
+                </div>
+                <h3 class="font-outfit font-black text-xl text-white">Cadastre sua Senha</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Primeiro acesso! Crie sua senha pessoal para substituir o CPF.</p>
+            </div>
+
+            <form onsubmit="handleSalvarNovaSenha(event)" class="space-y-3.5 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Nova Senha Pessoal</label>
+                    <input type="password" id="novaSenha1" placeholder="Mínimo 4 caracteres" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Confirme a Nova Senha</label>
+                    <input type="password" id="novaSenha2" placeholder="Repita a senha" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 text-slate-950 font-outfit font-black rounded-xl text-xs uppercase tracking-wider shadow-lg shadow-orange-500/20 transition">
+                    Salvar e Continuar
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 5: SOLICITAR INCLUSÃO DE PONTO (TRAVA HORÁRIO) -->
+    <div id="modalSolicitarInclusao" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 text-white rounded-3xl max-w-sm w-full p-6 border border-slate-700 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="clock-alert" class="w-5 h-5 text-rose-400"></i>
+                    <h3 class="font-outfit font-bold text-base text-white">Solicitar Inclusão ao RH</h3>
+                </div>
+                <button onclick="fecharModalSolicitarInclusao()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="p-3 bg-slate-900 rounded-2xl border border-slate-700/80 text-xs space-y-1.5">
+                <p class="text-slate-300">Conforme norma da empresa, o horário de entrada é às 08:00 com tolerância até 08:30.</p>
+                <div class="p-2 bg-orange-950/40 rounded-xl border border-orange-500/30 text-[11px] text-orange-200">
+                    <strong>Atenção:</strong> O ponto será registrado com o <strong>horário exato do envio desta solicitação</strong> (<span id="txtHoraExataSolicitacao" class="font-mono font-bold text-orange-300">--:--</span>) sem possibilidade de modificação.
+                </div>
+            </div>
+
+            <form onsubmit="handleEnviarSolicitacaoInclusao(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Motivo / Justificativa</label>
+                    <textarea id="motivoInclusao" rows="3" placeholder="Ex: Trânsito intenso / Atendimento a cliente / Problema de sinal no aparelho" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs focus:ring-2 focus:ring-orange-500 outline-none"></textarea>
+                </div>
+                <button type="submit" class="w-full py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs uppercase tracking-wider shadow">
+                    Confirmar Envio com Horário Exato
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 6: ANEXAR ATESTADO MÉDICO -->
+    <div id="modalAtestado" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 text-white rounded-3xl max-w-sm w-full p-6 border border-slate-700 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="file-plus" class="w-5 h-5 text-rose-400"></i>
+                    <h3 class="font-outfit font-bold text-base text-white">Anexar Atestado Médico</h3>
+                </div>
+                <button onclick="fecharModalAtestado()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleEnviarAtestado(event)" class="space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Data de Início</label>
+                        <input type="date" id="atestadoDataInicio" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Qtd. de Dias</label>
+                        <input type="number" id="atestadoDias" min="1" max="60" value="1" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Motivo / CID / Médico</label>
+                    <input type="text" id="atestadoMotivo" placeholder="Ex: Consulta médica / Sintomas" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Foto ou PDF do Atestado</label>
+                    <input type="file" id="atestadoArquivo" accept="image/*,application/pdf" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-xl text-slate-400 text-xs">
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider">
+                    Enviar Atestado ao RH
+                </button>
+            </form>
+
+            <div class="pt-3 border-t border-slate-700">
+                <h4 class="font-bold text-xs text-slate-300 mb-2">Meus Atestados Enviados</h4>
+                <div id="listaMeusAtestados" class="space-y-2 text-xs">
+                    <p class="text-slate-500 text-center py-2">Nenhum atestado enviado.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 7: MINHAS FÉRIAS & TEMPO DE CASA -->
+    <div id="modalFerias" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 text-white rounded-3xl max-w-sm w-full p-6 border border-slate-700 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="palmtree" class="w-5 h-5 text-amber-400"></i>
+                    <h3 class="font-outfit font-bold text-base text-white">Minhas Férias & Carreira</h3>
+                </div>
+                <button onclick="fecharModalFerias()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="bg-slate-900 p-4 rounded-2xl border border-slate-700/80 space-y-3 text-xs">
+                <div class="flex justify-between border-b pb-2 border-slate-800">
+                    <span class="text-slate-400">Data de Admissão:</span>
+                    <strong id="feriasDataAdm" class="text-white">-</strong>
+                </div>
+                <div class="flex justify-between border-b pb-2 border-slate-800">
+                    <span class="text-slate-400">Tempo de Empresa:</span>
+                    <strong id="feriasTempoCasa" class="text-emerald-400">-</strong>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="text-slate-400">Férias Acumuladas:</span>
+                    <span id="feriasDiasAcumulados" class="text-sm font-outfit font-black text-amber-400 px-2 py-0.5 rounded-lg bg-amber-500/10">0 dias</span>
+                </div>
+                <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                    <div id="barraProgressoFerias" class="bg-amber-500 h-full w-0 transition-all duration-500"></div>
+                </div>
+                <p id="txtRegraFerias" class="text-[10px] text-slate-400 text-center">Calculado à base de 2,5 dias por mês trabalhado.</p>
+            </div>
+
+            <div id="boxSolicitarFerias" class="space-y-3">
+                <button id="btnAbrirFormFerias" onclick="toggleFormFerias()" class="w-full py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider transition">
+                    Solicitar Período de Férias
+                </button>
+
+                <form id="formSolicitarFerias" onsubmit="handleEnviarSolicitacaoFerias(event)" class="hidden space-y-2 text-xs bg-slate-900 p-3.5 rounded-2xl border border-slate-700">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Data Prevista de Início</label>
+                        <input type="date" id="feriasDataInicio" required class="w-full p-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Dias Desejados</label>
+                        <select id="feriasDiasQtd" class="w-full p-2 bg-slate-800 border border-slate-700 rounded-xl text-white text-xs">
+                            <option value="30">30 dias corridos</option>
+                            <option value="20">20 dias (com abono)</option>
+                            <option value="15">15 dias</option>
+                            <option value="10">10 dias</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold rounded-xl text-xs uppercase mt-2">
+                        Confirmar Pedido ao RH
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 8: DOCUMENTOS (HOLERITES, CERTIFICADOS, CONTRATOS) -->
+    <div id="modalDocumentos" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 text-white rounded-3xl max-w-sm w-full p-6 border border-slate-700 space-y-4 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <div class="flex items-center gap-2">
+                    <i id="docModalIcon" data-lucide="receipt" class="w-5 h-5 text-emerald-400"></i>
+                    <h3 id="docModalTitle" class="font-outfit font-bold text-base text-white">Meus Holerites</h3>
+                </div>
+                <button onclick="fecharModalDocumentos()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex border-b border-slate-700 text-xs font-bold space-x-2">
+                <button onclick="switchDocTab('holerites')" id="docTab_holerites" class="pb-2 border-b-2 border-orange-500 text-orange-400 px-2">Holerites</button>
+                <button onclick="switchDocTab('certificados')" id="docTab_certificados" class="pb-2 border-b-2 border-transparent text-slate-400 px-2">Certificados NR</button>
+                <button onclick="switchDocTab('documentos')" id="docTab_documentos" class="pb-2 border-b-2 border-transparent text-slate-400 px-2">Assinados</button>
+            </div>
+
+            <div id="listaDocumentosConteudo" class="flex-1 overflow-y-auto space-y-2 text-xs pr-1">
+                <p class="text-slate-400 text-center py-4">Nenhum documento disponível no momento.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 9: MINHA EQUIPE & MURAL DE ANIVERSÁRIOS -->
+    <div id="modalMuralEquipe" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 text-white rounded-3xl max-w-md w-full p-6 border border-slate-700 space-y-4 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="users" class="w-5 h-5 text-orange-400"></i>
+                    <h3 class="font-outfit font-bold text-base text-white">Equipe & Aniversariantes</h3>
+                </div>
+                <button onclick="fecharModalMuralEquipe()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex border-b border-slate-700 text-xs font-bold space-x-2">
+                <button onclick="switchMuralTab('aniversarios')" id="muralTab_aniversarios" class="pb-2 border-b-2 border-orange-500 text-orange-400 px-2 flex items-center gap-1">
+                    <i data-lucide="cake" class="w-3.5 h-3.5"></i>
+                    <span>Aniversários do Mês</span>
+                </button>
+                <button onclick="switchMuralTab('equipe')" id="muralTab_equipe" class="pb-2 border-b-2 border-transparent text-slate-400 px-2 flex items-center gap-1">
+                    <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                    <span>Toda a Equipe</span>
+                </button>
+            </div>
+
+            <div id="muralConteudo" class="flex-1 overflow-y-auto space-y-2.5 text-xs pr-1">
+                <p class="text-slate-400 text-center py-4">Carregando...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 10: RH ANEXAR HOLERITE OU CERTIFICADO -->
+    <div id="modalAnexarRh" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 text-white rounded-3xl max-w-sm w-full p-6 border border-slate-700 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <h3 class="font-outfit font-bold text-base text-white">Anexar Documento / Certificado</h3>
+                <button onclick="fecharModalAnexarRh()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleSalvarDocumentoRh(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Colaborador</label>
+                    <select id="anexoColabId" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs"></select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Tipo de Documento</label>
+                    <select id="anexoTipoDoc" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                        <option value="holerite">Contracheque / Holerite</option>
+                        <option value="certificado">Certificado de Treinamento (NR10/NR35)</option>
+                        <option value="documento">Contrato / Termo Assinado</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Título / Mês de Referência</label>
+                    <input type="text" id="anexoTitulo" placeholder="Ex: Holerite 11/2026 ou Treinamento NR-35" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Arquivo (PDF / Imagem)</label>
+                    <input type="file" id="anexoArquivo" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-xl text-slate-400 text-xs">
+                </div>
+                <button type="submit" class="w-full py-3 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider">
+                    Disponibilizar ao Colaborador
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 11: COMPROVANTE DE PONTO -->
+    <div id="modalComprovante" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 text-white rounded-3xl max-w-sm w-full p-6 border border-slate-700 text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center">
+                <i data-lucide="check-circle" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 class="font-outfit font-black text-xl text-white">Comprovante de Ponto</h3>
+                <p class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Portaria MTE 671/2021 — REP-P</p>
+            </div>
+            <div class="bg-slate-900 p-3.5 rounded-2xl text-left text-xs space-y-2 border border-slate-700 font-mono">
+                <div class="flex justify-between border-b pb-1 border-slate-800">
+                    <span class="text-slate-400 font-sans">Colaborador:</span>
+                    <span id="compNome" class="font-bold text-white font-sans truncate ml-2">-</span>
+                </div>
+                <div class="flex justify-between border-b pb-1 border-slate-800">
+                    <span class="text-slate-400 font-sans">CPF:</span>
+                    <span id="compCpf" class="font-bold text-white">-</span>
+                </div>
+                <div class="flex justify-between border-b pb-1 border-slate-800">
+                    <span class="text-slate-400 font-sans">Horário:</span>
+                    <span id="compDataHora" class="font-bold text-emerald-400">-</span>
+                </div>
+                <div class="flex justify-between border-b pb-1 border-slate-800">
+                    <span class="text-slate-400 font-sans">Tipo:</span>
+                    <span id="compTipo" class="font-bold text-white uppercase font-sans">-</span>
+                </div>
+                <div>
+                    <span class="text-slate-400 font-sans block mb-0.5">Hash SHA-256:</span>
+                    <span id="compHash" class="text-[9px] break-all text-slate-300 block bg-slate-950 p-1.5 rounded border border-slate-800">-</span>
+                </div>
+            </div>
+            <button onclick="fecharModalComprovante()" class="w-full py-3 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider">
+                Fechar Comprovante
+            </button>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- JAVASCRIPT DO APP                                        -->
+    <!-- ======================================================== -->
+    <script>
+        let currentUser = null;
+        let selectedTipoPonto = 'entrada';
+        let userGps = { latitude: null, longitude: null };
+        let activeRhTab = 'diario';
+        let deferredPrompt = null;
+        let pontosHojeCache = [];
+        let entradaTravadaState = false;
+        let almocoLiberadoState = true;
+        let currentDocType = 'holerites';
+        let currentMuralTab = 'aniversarios';
+        let colaboradoresListaCache = [];
+
+        // Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js').catch(console.error);
+            });
+        }
+
+        // PWA Install Prompt
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const dismissed = localStorage.getItem('b2_pwa_banner_dismissed');
+            if (!dismissed) {
+                document.getElementById('pwaBannerTop').classList.remove('hidden');
+            }
+        });
+
+        function fecharBannerPwa() {
+            document.getElementById('pwaBannerTop').classList.add('hidden');
+            localStorage.setItem('b2_pwa_banner_dismissed', 'true');
+        }
+
+        function acionarInstalacaoApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choice) => {
+                    if (choice.outcome === 'accepted') {
+                        document.getElementById('pwaBannerTop').classList.add('hidden');
+                    }
+                    deferredPrompt = null;
+                });
+            } else {
+                document.getElementById('modalInstrucaoPwa').classList.remove('hidden');
+            }
+        }
+
+        function fecharModalPwa() {
+            document.getElementById('modalInstrucaoPwa').classList.add('hidden');
+        }
+
+        // ========================================================
+        // TEMA CLARO / FUNDO BRANCO
+        // ========================================================
+        function initTheme() {
+            const savedTheme = localStorage.getItem('b2_ponto_theme') || 'dark';
+            applyTheme(savedTheme);
+        }
+
+        function toggleTheme() {
+            const isLight = document.body.classList.contains('theme-light');
+            applyTheme(isLight ? 'dark' : 'light');
+        }
+
+        function applyTheme(theme) {
+            const icon = document.getElementById('themeIcon');
+            if (theme === 'light') {
+                document.body.classList.add('theme-light');
+                localStorage.setItem('b2_ponto_theme', 'light');
+                if (icon) {
+                    icon.setAttribute('data-lucide', 'moon');
+                }
+            } else {
+                document.body.classList.remove('theme-light');
+                localStorage.setItem('b2_ponto_theme', 'dark');
+                if (icon) {
+                    icon.setAttribute('data-lucide', 'sun');
+                }
+            }
+            lucide.createIcons();
+        }
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            lucide.createIcons();
+            startLiveClock();
+            checkSavedSession();
+            requestGps();
+
+            if (!localStorage.getItem('b2_pwa_banner_dismissed')) {
+                document.getElementById('pwaBannerTop').classList.remove('hidden');
+            }
+        });
+
+        function startLiveClock() {
+            function update() {
+                const now = new Date();
+                const clockEl = document.getElementById('liveClock');
+                const dateEl = document.getElementById('liveDate');
+                if (clockEl) clockEl.innerText = now.toLocaleTimeString('pt-BR');
+                if (dateEl) {
+                    const opt = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+                    dateEl.innerText = now.toLocaleDateString('pt-BR', opt);
+                }
+            }
+            update();
+            setInterval(update, 1000);
+        }
+
+        function checkSavedSession() {
+            const saved = localStorage.getItem('b2_ponto_user');
+            if (saved) {
+                try {
+                    currentUser = JSON.parse(saved);
+                    renderAppForUser();
+                } catch(e) {
+                    logout();
+                }
+            } else {
+                showView('viewLogin');
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const cpf = document.getElementById('loginCpf').value.trim();
+            const senha = document.getElementById('loginSenha').value.trim();
+
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cpf, senha })
+                });
+                const data = await res.json();
+
+                if (res.ok && data.success) {
+                    currentUser = data.user;
+                    localStorage.setItem('b2_ponto_user', JSON.stringify(currentUser));
+
+                    if (data.precisa_trocar_senha) {
+                        document.getElementById('modalPrimeiroAcesso').classList.remove('hidden');
+                        lucide.createIcons();
+                    } else if (data.precisa_atualizar_cadastro) {
+                        abrirModalAtualizacaoCadastral();
+                    } else {
+                        renderAppForUser();
+                    }
+                } else {
+                    alert(data.error || 'Erro ao entrar. Verifique os dados.');
+                }
+            } catch (err) {
+                alert('Erro de conexão com o servidor.');
+            }
+        }
+
+        async function handleSalvarNovaSenha(e) {
+            e.preventDefault();
+            const s1 = document.getElementById('novaSenha1').value;
+            const s2 = document.getElementById('novaSenha2').value;
+
+            if (s1 !== s2) {
+                alert('As senhas não coincidem.');
+                return;
+            }
+            if (s1.length < 4) {
+                alert('A senha deve ter pelo menos 4 caracteres.');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/auth/trocar-senha', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ colaborador_id: currentUser.id, nova_senha: s1 })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    alert('✅ Senha cadastrada com sucesso!');
+                    document.getElementById('modalPrimeiroAcesso').classList.add('hidden');
+                    
+                    // Se faltar atualizar cadastro, solicita imediatamente
+                    if (!currentUser.dados_atualizados) {
+                        abrirModalAtualizacaoCadastral();
+                    } else {
+                        renderAppForUser();
+                    }
+                } else {
+                    alert(data.error || 'Erro ao cadastrar senha.');
+                }
+            } catch(e) {
+                alert('Erro de conexão ao salvar senha.');
+            }
+        }
+
+        // ========================================================
+        // ATUALIZAÇÃO CADASTRAL OBRIGATÓRIA (NASCIMENTO, TELEFONE, EMAIL)
+        // ========================================================
+        function abrirModalAtualizacaoCadastral() {
+            document.getElementById('cadNascimento').value = currentUser.data_nascimento || '';
+            document.getElementById('cadTelefone').value = currentUser.telefone || '';
+            document.getElementById('cadEmail').value = currentUser.email || '';
+            document.getElementById('modalAtualizacaoCadastral').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        async function handleSalvarAtualizacaoCadastral(e) {
+            e.preventDefault();
+            const data_nascimento = document.getElementById('cadNascimento').value;
+            const telefone = document.getElementById('cadTelefone').value.trim();
+            const email = document.getElementById('cadEmail').value.trim();
+
+            try {
+                const res = await fetch('/api/colaborador/atualizar-cadastro', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        colaborador_id: currentUser.id,
+                        data_nascimento,
+                        telefone,
+                        email
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    currentUser = data.user;
+                    localStorage.setItem('b2_ponto_user', JSON.stringify(currentUser));
+                    alert('✅ Dados de contato confirmados com sucesso!');
+                    document.getElementById('modalAtualizacaoCadastral').classList.add('hidden');
+                    renderAppForUser();
+                } else {
+                    alert(data.error || 'Erro ao salvar dados.');
+                }
+            } catch(err) {
+                alert('Erro de conexão ao salvar atualização cadastral.');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('b2_ponto_user');
+            currentUser = null;
+            document.getElementById('userHeaderInfo').classList.add('hidden');
+            document.getElementById('btnToggleMode').classList.add('hidden');
+            showView('viewLogin');
+        }
+
+        function renderAppForUser() {
+            if (!currentUser) return;
+            document.getElementById('userHeaderInfo').classList.remove('hidden');
+            document.getElementById('userNameHeader').innerText = currentUser.nome.split(' ')[0];
+            document.getElementById('userRoleBadge').innerText = currentUser.perfil === 'admin' ? 'RH Master' : 'Colab';
+            document.getElementById('colabGreeting').innerText = currentUser.nome;
+
+            if (currentUser.perfil === 'admin') {
+                document.getElementById('btnToggleMode').classList.remove('hidden');
+            } else {
+                document.getElementById('btnToggleMode').classList.add('hidden');
+            }
+
+            showView('viewMeuPonto');
+            carregarMeuPontoHoje();
+        }
+
+        function showView(viewId) {
+            document.getElementById('viewLogin').classList.add('hidden');
+            document.getElementById('viewMeuPonto').classList.add('hidden');
+            document.getElementById('viewGestaoRH').classList.add('hidden');
+            document.getElementById(viewId).classList.remove('hidden');
+            if (viewId === 'viewMeuPonto') {
+                switchMobileColabView('ponto');
+            }
+            lucide.createIcons();
+        }
+
+        // ========================================================
+        // CONTROLE DE NAVEGAÇÃO MOBILE (BATER PONTO VS OPÇÕES & SERVIÇOS)
+        // ========================================================
+        function switchMobileColabView(tab) {
+            const btnPonto = document.getElementById('btnColabMobile_ponto');
+            const btnServicos = document.getElementById('btnColabMobile_servicos');
+            const colPonto = document.getElementById('colunaEsquerdaPonto');
+            const colServicos = document.getElementById('colunaDireitaServicos');
+
+            if (!btnPonto || !btnServicos || !colPonto || !colServicos) return;
+
+            if (tab === 'servicos') {
+                btnPonto.className = 'flex-1 py-2 rounded-xl text-slate-400 hover:text-white flex items-center justify-center gap-1.5 transition';
+                btnServicos.className = 'flex-1 py-2 rounded-xl bg-orange-500 text-slate-950 font-black flex items-center justify-center gap-1.5 transition shadow-sm';
+
+                colPonto.classList.add('hidden');
+                colServicos.classList.remove('hidden');
+                colServicos.classList.add('block');
+            } else {
+                btnPonto.className = 'flex-1 py-2 rounded-xl bg-orange-500 text-slate-950 font-black flex items-center justify-center gap-1.5 transition shadow-sm';
+                btnServicos.className = 'flex-1 py-2 rounded-xl text-slate-400 hover:text-white flex items-center justify-center gap-1.5 transition';
+
+                colPonto.classList.remove('hidden');
+                colPonto.classList.add('block');
+                colServicos.classList.add('hidden');
+                colServicos.classList.remove('block');
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function toggleViewMode() {
+            const isRh = !document.getElementById('viewGestaoRH').classList.contains('hidden');
+            if (isRh) {
+                showView('viewMeuPonto');
+                document.getElementById('txtToggleMode').innerText = 'Painel RH';
+                carregarMeuPontoHoje();
+            } else {
+                showView('viewGestaoRH');
+                document.getElementById('txtToggleMode').innerText = 'Meu Ponto';
+                carregarGestaoDashboard();
+            }
+            lucide.createIcons();
+        }
+
+        function voltarParaMeuPonto() {
+            if (currentUser) {
+                showView('viewMeuPonto');
+                document.getElementById('txtToggleMode').innerText = 'Painel RH';
+            }
+        }
+
+        // GPS Obrigatório
+        function requestGps() {
+            const statusTxt = document.getElementById('gpsStatusTxt');
+            if (!navigator.geolocation) {
+                statusTxt.innerText = 'GPS não suportado no aparelho';
+                bloquearBotaoGps('GPS NÃO SUPORTADO');
+                return;
+            }
+
+            statusTxt.innerHTML = '<span class="text-amber-400 font-bold animate-pulse">Obtendo satélites GPS...</span>';
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    userGps.latitude = pos.coords.latitude;
+                    userGps.longitude = pos.coords.longitude;
+                    const acc = Math.round(pos.coords.accuracy);
+                    statusTxt.innerHTML = `<span class="text-emerald-400 font-bold">GPS Ativo (±${acc}m)</span>`;
+                    document.getElementById('gpsIconBox').className = 'w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0';
+                    liberarBotaoGps();
+                },
+                (err) => {
+                    userGps.latitude = null;
+                    userGps.longitude = null;
+                    statusTxt.innerHTML = '<span class="text-rose-400 font-bold">⚠️ GPS desligado ou negado</span>';
+                    document.getElementById('gpsIconBox').className = 'w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center shrink-0';
+                    bloquearBotaoGps('ATIVAR GPS OBRIGATÓRIO');
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        }
+
+        function bloquearBotaoGps(motivo) {
+            const btn = document.getElementById('btnRegistrarPonto');
+            const txt = document.getElementById('btnPontoText');
+            btn.className = 'w-full py-4 sm:py-5 rounded-2xl bg-slate-700 text-slate-400 font-outfit font-black text-xs sm:text-sm tracking-wider uppercase transition flex items-center justify-center gap-2 cursor-pointer';
+            txt.innerText = motivo;
+        }
+
+        function liberarBotaoGps() {
+            const btn = document.getElementById('btnRegistrarPonto');
+            const txt = document.getElementById('btnPontoText');
+            btn.className = 'w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-orange-500 via-amber-500 to-orange-500 hover:from-orange-600 hover:to-amber-600 text-slate-950 font-outfit font-black text-base sm:text-lg tracking-wider uppercase shadow-lg shadow-orange-500/25 transition transform active:scale-[0.98] flex items-center justify-center gap-2.5';
+            txt.innerText = 'CONFIRMAR PONTO COM GPS 📍';
+        }
+
+        // Carregar Meu Ponto Hoje com todas as regras
+        async function carregarMeuPontoHoje() {
+            if (!currentUser) return;
+            try {
+                const res = await fetch(`/api/colaborador/${currentUser.id}/hoje`);
+                const data = await res.json();
+                pontosHojeCache = data.pontosHoje || [];
+                entradaTravadaState = data.entradaTravada;
+                almocoLiberadoState = data.almocoLiberado;
+
+                // 1. Controle visual de Alerta de Entrada Travada
+                const alertaTravado = document.getElementById('alertaEntradaTravada');
+                const alertaSolicitacao = document.getElementById('alertaSolicitacaoPendente');
+
+                if (data.entradaTravada && !data.solicitacaoPendente) {
+                    alertaTravado.classList.remove('hidden');
+                } else {
+                    alertaTravado.classList.add('hidden');
+                }
+
+                if (data.solicitacaoPendente) {
+                    alertaSolicitacao.classList.remove('hidden');
+                    document.getElementById('txtDetalhesSolicitacao').innerText = `Você solicitou inclusão às ${data.solicitacaoPendente.horario_solicitado}. Motivo: ${data.solicitacaoPendente.motivo}`;
+                } else {
+                    alertaSolicitacao.classList.add('hidden');
+                }
+
+                // 2. Atualiza botões das etapas
+                atualizarBotoesEtapas(data.tiposRegistrados, data.proximoTipo);
+
+                // 3. Atualizar Lista de Batidas Hoje
+                const container = document.getElementById('listaPontosHoje');
+                const badge = document.getElementById('badgeQtdHoje');
+                badge.innerText = `${pontosHojeCache.length} registros`;
+
+                if (pontosHojeCache.length === 0) {
+                    container.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">Nenhum ponto registrado hoje.</p>';
+                    document.getElementById('boxHorasExtrasHoje').classList.add('hidden');
+                } else {
+                    const labels = { entrada: '1. Entrada', saida_almoco: '2. Saída Almoço', retorno_almoco: '3. Retorno Almoço', saida_final: '4. Saída Final' };
+                    container.innerHTML = pontosHojeCache.map(p => `
+                        <div class="flex items-center justify-between p-3 bg-slate-900 border border-slate-700/80 rounded-2xl">
+                            <div class="flex items-center space-x-2.5">
+                                <div class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs">✓</div>
+                                <div>
+                                    <span class="text-xs font-bold text-white block">${labels[p.tipo] || p.tipo}</span>
+                                    <span class="text-[10px] text-slate-400">${p.local_nome}</span>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="font-outfit font-black text-white text-sm block">${p.horario}</span>
+                                <button onclick="verComprovante('${p.id}')" class="text-[9px] text-orange-400 font-bold hover:underline">Comprovante</button>
+                            </div>
+                        </div>
+                    `).join('');
+
+                    calcularHorasExtrasHoje(pontosHojeCache);
+                }
+            } catch(e) {
+                console.error('Erro ao carregar dados de hoje:', e);
+            }
+        }
+
+        // Atualização visual dos 4 botões de etapa
+        function atualizarBotoesEtapas(tiposRegistrados, proximoSugerido) {
+            const etapas = [
+                { id: 'entrada', nome: '1. Entrada' },
+                { id: 'saida_almoco', nome: '2. Saída Almoço' },
+                { id: 'retorno_almoco', nome: '3. Retorno Almoço' },
+                { id: 'saida_final', nome: '4. Saída Final' }
+            ];
+
+            let tipoParaSelecionar = selectedTipoPonto;
+            if (tiposRegistrados.includes(selectedTipoPonto)) {
+                tipoParaSelecionar = proximoSugerido === 'concluido' ? 'saida_final' : proximoSugerido;
+            }
+
+            etapas.forEach(et => {
+                const btn = document.getElementById(`btnType_${et.id}`);
+                const subTxt = document.getElementById(`subTxt_${et.id}`);
+                const dot = document.getElementById(`statusDot_${et.id}`);
+                if (!btn) return;
+
+                const jaBateu = tiposRegistrados.includes(et.id);
+                const pontoFeito = pontosHojeCache.find(p => p.tipo === et.id);
+
+                if (jaBateu) {
+                    btn.disabled = true;
+                    btn.className = 'p-3 rounded-2xl border border-emerald-500/30 bg-emerald-950/20 text-left transition flex items-center justify-between opacity-80 cursor-not-allowed';
+                    subTxt.innerText = `Batido às ${pontoFeito?.horario || 'OK'}`;
+                    subTxt.className = 'text-[10px] text-emerald-400 font-bold';
+                    dot.className = 'w-3 h-3 rounded-full bg-emerald-400 flex items-center justify-center text-[8px] text-slate-950 font-black';
+                    dot.innerText = '✓';
+                } else {
+                    btn.disabled = false;
+                    dot.innerText = '';
+                    if (et.id === tipoParaSelecionar) {
+                        btn.className = 'p-3 rounded-2xl border-2 border-orange-500 bg-orange-500/10 text-left transition flex items-center justify-between text-orange-200';
+                        dot.className = 'w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse';
+                    } else {
+                        btn.className = 'p-3 rounded-2xl border border-slate-700 bg-slate-900 text-left transition flex items-center justify-between text-slate-400 hover:border-slate-600';
+                        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-700';
+                    }
+                }
+            });
+
+            selectedTipoPonto = tipoParaSelecionar;
+
+            const avisoAlmoco = document.getElementById('avisoAlmocoTravado');
+            if (selectedTipoPonto === 'saida_almoco' && !almocoLiberadoState) {
+                avisoAlmoco.classList.remove('hidden');
+            } else {
+                avisoAlmoco.classList.add('hidden');
+            }
+        }
+
+        function selectPontoType(tipo) {
+            if (pontosHojeCache.some(p => p.tipo === tipo)) {
+                alert(`Você já registrou este ponto hoje. Não é possível bater novamente.`);
+                return;
+            }
+            selectedTipoPonto = tipo;
+            const tiposRegistrados = pontosHojeCache.map(p => p.tipo);
+            atualizarBotoesEtapas(tiposRegistrados, tipo);
+        }
+
+        // Bater Ponto
+        async function baterPonto() {
+            if (!currentUser) return;
+            if (userGps.latitude === null || userGps.longitude === null) {
+                alert('📍 LOCALIZAÇÃO OBRIGATÓRIA: Ative o GPS no seu aparelho para registrar o ponto.');
+                requestGps();
+                return;
+            }
+
+            if (selectedTipoPonto === 'entrada' && entradaTravadaState) {
+                abrirModalSolicitarInclusao();
+                return;
+            }
+
+            if (selectedTipoPonto === 'saida_almoco' && !almocoLiberadoState) {
+                alert('⏳ Saída de almoço travada: você precisa ter trabalhado 4 horas ou estar na janela de almoço (11:00 às 15:00).');
+                return;
+            }
+
+            const btn = document.getElementById('btnRegistrarPonto');
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/ponto/bater', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        colaborador_id: currentUser.id,
+                        tipo: selectedTipoPonto,
+                        latitude: userGps.latitude,
+                        longitude: userGps.longitude
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    await carregarMeuPontoHoje();
+                    verComprovante(data.ponto.id);
+                } else {
+                    if (data.travado_rh) {
+                        abrirModalSolicitarInclusao();
+                    } else {
+                        alert(data.error || 'Erro ao bater ponto.');
+                    }
+                }
+            } catch(e) {
+                alert('Erro de conexão ao registrar ponto.');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // Cálculo Automático de Horas Extras de Hoje
+        function calcularHorasExtrasHoje(pontos) {
+            const box = document.getElementById('boxHorasExtrasHoje');
+            const txtTotal = document.getElementById('txtTotalHorasHoje');
+            const badgeExtra = document.getElementById('badgeHorasExtras');
+
+            const pEntrada = pontos.find(p => p.tipo === 'entrada');
+            const pSaidaAlmoco = pontos.find(p => p.tipo === 'saida_almoco');
+            const pRetornoAlmoco = pontos.find(p => p.tipo === 'retorno_almoco');
+            const pSaidaFinal = pontos.find(p => p.tipo === 'saida_final');
+
+            if (!pEntrada) {
+                box.classList.add('hidden');
+                return;
+            }
+
+            function toMin(hStr) {
+                if (!hStr) return 0;
+                const [h, m] = hStr.split(':').map(Number);
+                return h * 60 + m;
+            }
+
+            let minutosTrabalhados = 0;
+            if (pEntrada && pSaidaAlmoco) {
+                minutosTrabalhados += (toMin(pSaidaAlmoco.horario) - toMin(pEntrada.horario));
+            }
+            if (pRetornoAlmoco && pSaidaFinal) {
+                minutosTrabalhados += (toMin(pSaidaFinal.horario) - toMin(pRetornoAlmoco.horario));
+            }
+
+            if (minutosTrabalhados > 0) {
+                box.classList.remove('hidden');
+                const horas = Math.floor(minutosTrabalhados / 60);
+                const minutos = minutosTrabalhados % 60;
+                txtTotal.innerText = `${horas}h${String(minutos).padStart(2, '0')}`;
+
+                const jornadaPadraoMin = 8 * 60;
+                if (minutosTrabalhados > jornadaPadraoMin) {
+                    const extraMin = minutosTrabalhados - jornadaPadraoMin;
+                    const eh = Math.floor(extraMin / 60);
+                    const em = extraMin % 60;
+                    badgeExtra.innerText = `+${eh}h${String(em).padStart(2, '0')} Extras`;
+                    badgeExtra.className = 'px-2 py-0.5 rounded-md font-bold bg-amber-500/20 text-amber-300 text-[11px]';
+                } else {
+                    badgeExtra.innerText = `Jornada Normal`;
+                    badgeExtra.className = 'px-2 py-0.5 rounded-md font-bold text-[11px] badge-jornada-status';
+                }
+            } else {
+                box.classList.add('hidden');
+            }
+        }
+
+        // 1. SOLICITAÇÃO DE INCLUSÃO DE PONTO (GRAVA HORÁRIO EXATO REAL)
+        function abrirModalSolicitarInclusao() {
+            const now = new Date();
+            const horaAtualStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('txtHoraExataSolicitacao').innerText = horaAtualStr;
+            document.getElementById('modalSolicitarInclusao').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function fecharModalSolicitarInclusao() {
+            document.getElementById('modalSolicitarInclusao').classList.add('hidden');
+        }
+
+        async function handleEnviarSolicitacaoInclusao(e) {
+            e.preventDefault();
+            const motivo = document.getElementById('motivoInclusao').value.trim();
+            if (!motivo) return;
+
+            try {
+                const res = await fetch('/api/colaborador/solicitar-inclusao', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ colaborador_id: currentUser.id, motivo })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    alert(`✅ ${data.mensagem}`);
+                    fecharModalSolicitarInclusao();
+                    carregarMeuPontoHoje();
+                } else {
+                    alert(data.error || 'Erro ao enviar solicitação.');
+                }
+            } catch(e) {
+                alert('Erro de conexão ao enviar solicitação.');
+            }
+        }
+
+        // 2. MÓDULO ATESTADOS
+        function abrirModalAtestado() {
+            document.getElementById('atestadoDataInicio').value = new Date().toISOString().split('T')[0];
+            document.getElementById('modalAtestado').classList.remove('hidden');
+            carregarMeusAtestados();
+            lucide.createIcons();
+        }
+
+        function fecharModalAtestado() {
+            document.getElementById('modalAtestado').classList.add('hidden');
+        }
+
+        async function handleEnviarAtestado(e) {
+            e.preventDefault();
+            const data_inicio = document.getElementById('atestadoDataInicio').value;
+            const dias = parseInt(document.getElementById('atestadoDias').value);
+            const motivo = document.getElementById('atestadoMotivo').value;
+            const arquivoInput = document.getElementById('atestadoArquivo');
+            const nome_arquivo = arquivoInput.files[0] ? arquivoInput.files[0].name : 'atestado_medico.jpg';
+
+            try {
+                const res = await fetch('/api/colaborador/atestado', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        colaborador_id: currentUser.id,
+                        data_inicio,
+                        dias,
+                        motivo,
+                        nome_arquivo
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    alert('✅ Atestado enviado ao RH com sucesso!');
+                    document.getElementById('atestadoMotivo').value = '';
+                    arquivoInput.value = '';
+                    carregarMeusAtestados();
+                } else {
+                    alert(data.error || 'Erro ao enviar atestado.');
+                }
+            } catch(e) {
+                alert('Erro ao enviar atestado.');
+            }
+        }
+
+        async function carregarMeusAtestados() {
+            try {
+                const res = await fetch(`/api/colaborador/${currentUser.id}/atestados`);
+                const list = await res.json();
+                const container = document.getElementById('listaMeusAtestados');
+                if (list.length === 0) {
+                    container.innerHTML = '<p class="text-slate-500 text-center py-2">Nenhum atestado enviado.</p>';
+                } else {
+                    container.innerHTML = list.map(a => `
+                        <div class="p-2.5 bg-slate-900 border border-slate-700/80 rounded-xl flex items-center justify-between">
+                            <div>
+                                <span class="font-bold text-white block">${a.motivo}</span>
+                                <span class="text-[10px] text-slate-400">Início: ${a.data_inicio} (${a.dias} dias)</span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                                a.status === 'Aprovado' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-300'
+                            }">${a.status}</span>
+                        </div>
+                    `).join('');
+                }
+            } catch(e) {}
+        }
+
+        // 3. MÓDULO FÉRIAS & TEMPO DE CASA
+        async function abrirModalFerias() {
+            document.getElementById('modalFerias').classList.remove('hidden');
+            lucide.createIcons();
+            try {
+                const res = await fetch(`/api/colaborador/${currentUser.id}/ferias`);
+                const data = await res.json();
+
+                const [y, m, d] = data.dataAdmissao.split('-');
+                document.getElementById('feriasDataAdm').innerText = `${d}/${m}/${y}`;
+                document.getElementById('feriasTempoCasa').innerText = data.tempoCasaTexto;
+                document.getElementById('feriasDiasAcumulados').innerText = `${data.diasAcumulados} dias`;
+                document.getElementById('badgeSaldoFeriasCard').innerText = `${data.diasAcumulados} dias saldo`;
+
+                const pct = Math.min(100, Math.round((data.diasAcumulados / 30) * 100));
+                document.getElementById('barraProgressoFerias').style.width = `${pct}%`;
+
+                const btnForm = document.getElementById('btnAbrirFormFerias');
+                if (data.podeSolicitar) {
+                    btnForm.disabled = false;
+                    btnForm.className = 'w-full py-3 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider transition';
+                    btnForm.innerText = 'Solicitar Período de Férias';
+                } else {
+                    btnForm.disabled = true;
+                    btnForm.className = 'w-full py-3 bg-slate-700 text-slate-400 font-bold rounded-xl text-xs uppercase tracking-wider transition cursor-not-allowed';
+                    btnForm.innerText = `Férias Disponíveis em ${12 - data.mesesTrabalhados} mês(es)`;
+                }
+            } catch(e) {}
+        }
+
+        function fecharModalFerias() {
+            document.getElementById('modalFerias').classList.add('hidden');
+        }
+
+        function toggleFormFerias() {
+            const form = document.getElementById('formSolicitarFerias');
+            form.classList.toggle('hidden');
+        }
+
+        async function handleEnviarSolicitacaoFerias(e) {
+            e.preventDefault();
+            const data_inicio = document.getElementById('feriasDataInicio').value;
+            const dias = parseInt(document.getElementById('feriasDiasQtd').value);
+
+            try {
+                const res = await fetch('/api/colaborador/solicitar-ferias', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ colaborador_id: currentUser.id, data_inicio, dias })
+                });
+                if (res.ok) {
+                    alert('✅ Solicitação de férias enviada ao RH com sucesso!');
+                    toggleFormFerias();
+                }
+            } catch(e) {
+                alert('Erro ao solicitar férias.');
+            }
+        }
+
+        // 4. MÓDULO DOCUMENTOS
+        let cacheDocs = { holerites: [], certificados: [], documentos: [] };
+
+        async function abrirModalDocumentos(tipo = 'holerites') {
+            document.getElementById('modalDocumentos').classList.remove('hidden');
+            lucide.createIcons();
+            try {
+                const res = await fetch(`/api/colaborador/${currentUser.id}/documentos`);
+                cacheDocs = await res.json();
+                switchDocTab(tipo);
+            } catch(e) {}
+        }
+
+        function fecharModalDocumentos() {
+            document.getElementById('modalDocumentos').classList.add('hidden');
+        }
+
+        function switchDocTab(tipo) {
+            currentDocType = tipo;
+            ['holerites', 'certificados', 'documentos'].forEach(t => {
+                const tab = document.getElementById(`docTab_${t}`);
+                if (t === tipo) {
+                    tab.className = 'pb-2 border-b-2 border-orange-500 text-orange-400 px-2';
+                } else {
+                    tab.className = 'pb-2 border-b-2 border-transparent text-slate-400 px-2';
+                }
+            });
+
+            const container = document.getElementById('listaDocumentosConteudo');
+            const list = cacheDocs[tipo] || [];
+
+            if (list.length === 0) {
+                container.innerHTML = '<p class="text-slate-400 text-center py-6">Nenhum documento cadastrado nesta seção.</p>';
+            } else {
+                container.innerHTML = list.map(item => `
+                    <div class="p-3 bg-slate-900 border border-slate-700/80 rounded-2xl flex items-center justify-between">
+                        <div class="flex items-center space-x-2.5">
+                            <div class="w-8 h-8 rounded-xl bg-slate-800 text-orange-400 flex items-center justify-center font-bold">
+                                <i data-lucide="${tipo === 'holerites' ? 'receipt' : tipo === 'certificados' ? 'award' : 'file-check'}" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <span class="font-bold text-white block text-xs">${item.mes_ano || item.titulo}</span>
+                                <span class="text-[10px] text-slate-400">${item.carga_horaria ? 'Carga: ' + item.carga_horaria : item.data_disponibilizado || 'Disponível'}</span>
+                            </div>
+                        </div>
+                        <a href="${item.arquivo_url || '#'}" target="_blank" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-orange-400 font-bold rounded-lg text-[10px] transition">
+                            Visualizar
+                        </a>
+                    </div>
+                `).join('');
+                lucide.createIcons();
+            }
+        }
+
+        // 5. MÓDULO MINHA EQUIPE & MURAL DE ANIVERSÁRIOS
+        let cacheEquipeMural = [];
+
+        async function abrirModalMuralEquipe() {
+            document.getElementById('modalMuralEquipe').classList.remove('hidden');
+            lucide.createIcons();
+            try {
+                const res = await fetch('/api/equipe/mural');
+                cacheEquipeMural = await res.json();
+                switchMuralTab('aniversarios');
+            } catch(e) {}
+        }
+
+        function fecharModalMuralEquipe() {
+            document.getElementById('modalMuralEquipe').classList.add('hidden');
+        }
+
+        function switchMuralTab(tab) {
+            currentMuralTab = tab;
+            const container = document.getElementById('muralConteudo');
+
+            if (tab === 'aniversarios') {
+                document.getElementById('muralTab_aniversarios').className = 'pb-2 border-b-2 border-orange-500 text-orange-400 px-2 flex items-center gap-1 font-bold';
+                document.getElementById('muralTab_equipe').className = 'pb-2 border-b-2 border-transparent text-slate-400 px-2 flex items-center gap-1 font-medium';
+
+                // FILTRA SOMENTE QUEM FAZ ANIVERSÁRIO PESSOAL OU DE CASA NO MÊS ATUAL!
+                const anivsDoMes = cacheEquipeMural.filter(c => c.aniversarianteMes || c.tempoDeCasaMes);
+
+                if (anivsDoMes.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-8 space-y-2">
+                            <div class="w-12 h-12 rounded-2xl bg-slate-800 text-slate-400 mx-auto flex items-center justify-center">
+                                <i data-lucide="calendar" class="w-6 h-6"></i>
+                            </div>
+                            <h4 class="font-bold text-sm text-white theme-light:text-slate-900">Nenhum Aniversariante neste Mês</h4>
+                            <p class="text-xs text-slate-400">Nenhum colaborador com aniversário pessoal ou de admissão no mês corrente.</p>
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div class="space-y-3">
+                            <div class="text-[11px] font-bold text-orange-400 uppercase tracking-wider flex items-center gap-1.5 pb-1 border-b border-slate-800 theme-light:border-slate-200">
+                                <i data-lucide="cake" class="w-4 h-4 text-orange-500"></i>
+                                <span>Aniversariantes Deste Mês (${anivsDoMes.length} comemorando)</span>
+                            </div>
+                            ${anivsDoMes.map(c => `
+                                <div class="p-3.5 bg-slate-900 theme-light:bg-white border border-slate-700/80 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 font-bold flex items-center justify-center text-xs shrink-0">
+                                            ${c.nome.split(' ').map(n=>n[0]).slice(0,2).join('')}
+                                        </div>
+                                        <div>
+                                            <h4 class="font-bold text-xs text-white theme-light:text-slate-900">${c.nome}</h4>
+                                            <p class="text-[10px] text-slate-400 font-medium">${c.cargo} · ${c.empresa || 'B2 Solar'}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                                        ${c.aniversarianteMes ? `
+                                            <div class="bg-amber-500/10 border border-amber-500/30 text-amber-300 theme-light:text-amber-800 px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1.5 font-bold">
+                                                <i data-lucide="gift" class="w-3.5 h-3.5 text-amber-400"></i>
+                                                <span>Aniversário: <strong>${c.aniversarioPessoalTexto}</strong></span>
+                                            </div>
+                                        ` : ''}
+                                        ${c.tempoDeCasaMes ? `
+                                            <div class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 theme-light:text-emerald-800 px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1.5 font-bold">
+                                                <i data-lucide="award" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                                <span>Tempo de Empresa: <strong>${c.aniversarioEmpresaTexto}</strong> (Completa ${c.tempoCasaTexto})</span>
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+            } else {
+                document.getElementById('muralTab_aniversarios').className = 'pb-2 border-b-2 border-transparent text-slate-400 px-2 flex items-center gap-1';
+                document.getElementById('muralTab_equipe').className = 'pb-2 border-b-2 border-orange-500 text-orange-400 px-2 flex items-center gap-1 font-bold';
+
+                container.innerHTML = `
+                    <div class="space-y-2.5">
+                        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider pb-1 border-b border-slate-800 theme-light:border-slate-200">
+                            Equipe Ativa (${cacheEquipeMural.length} colaboradores)
+                        </div>
+                        ${cacheEquipeMural.map(c => `
+                            <div class="p-3 bg-slate-900 theme-light:bg-white border border-slate-700/80 rounded-2xl flex items-center justify-between shadow-sm">
+                                <div>
+                                    <span class="font-bold text-white theme-light:text-slate-900 block text-xs">${c.nome}</span>
+                                    <span class="text-[10px] text-slate-400">${c.cargo} · ${c.empresa || 'B2'}</span>
+                                    <span class="text-[9px] text-slate-400 block mt-0.5">Admissão: ${c.aniversarioEmpresaTexto} (${c.tempoCasaTexto})</span>
+                                </div>
+                                <span class="px-2 py-1 rounded-xl text-[10px] font-bold ${
+                                    c.empresa && c.empresa.includes('LB') ? 'bg-amber-500/20 text-amber-300 theme-light:text-amber-800' : 'bg-orange-500/20 text-orange-400 theme-light:text-orange-800'
+                                }">${c.empresa && c.empresa.includes('LB') ? 'LB Blocos' : 'B2 Solar'}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+            lucide.createIcons();
+        }
+
+        // ========================================================
+        // FUNÇÕES DO PAINEL DE GESTÃO DO RH MASTER (GABRIEL)
+        // ========================================================
+        function switchRhTab(tab) {
+            activeRhTab = tab;
+            ['diario', 'colaboradores', 'solicitacoes', 'espelho'].forEach(t => {
+                document.getElementById(`rhTab_${t}`).classList.add('hidden');
+                document.getElementById(`tabBtn_${t}`).className = 'pb-2.5 border-b-2 border-transparent text-slate-400 flex items-center gap-1.5 shrink-0';
+            });
+            document.getElementById(`rhTab_${tab}`).classList.remove('hidden');
+            document.getElementById(`tabBtn_${tab}`).className = 'pb-2.5 border-b-2 border-orange-500 text-orange-400 flex items-center gap-1.5 shrink-0';
+
+            if (tab === 'diario') carregarPontosDiarios();
+            if (tab === 'colaboradores') carregarColaboradoresGestao();
+            if (tab === 'solicitacoes') carregarSolicitacoesRh();
+            if (tab === 'espelho') carregarEspelhoPonto();
+            lucide.createIcons();
+        }
+
+        async function carregarGestaoDashboard() {
+            try {
+                const res = await fetch('/api/dashboard/stats');
+                const data = await res.json();
+                document.getElementById('kpiTotalAtivos').innerText = data.totalAtivos;
+                document.getElementById('kpiPresentes').innerText = data.totalPresentes;
+                document.getElementById('kpiAlmoco').innerText = data.emAlmoco;
+                document.getElementById('kpiSolicPendentes').innerText = data.solicitacoesPendentes;
+                if (!document.getElementById('filtroDataDiario').value) {
+                    document.getElementById('filtroDataDiario').value = data.dataAtual;
+                }
+                carregarPontosDiarios();
+                preencherSelects();
+            } catch(e) {}
+        }
+
+        // Carrega tabela de pontos diários com o botão EDITAR PONTO
+        async function carregarPontosDiarios() {
+            const dataFiltro = document.getElementById('filtroDataDiario').value;
+            try {
+                const res = await fetch(`/api/gestao/pontos-dia?data=${dataFiltro}`);
+                const data = await res.json();
+                const tbody = document.getElementById('tabelaPontoDiarioBody');
+                
+                tbody.innerHTML = data.colaboradores.map(c => `
+                    <tr class="hover:bg-slate-700/40 transition">
+                        <td class="py-2.5 px-4 font-bold text-white">
+                            <div>${c.nome}</div>
+                            <div class="text-[10px] text-slate-400">${c.empresa}</div>
+                        </td>
+                        <td class="py-2.5 px-3 text-center font-mono ${c.entrada ? 'text-emerald-400 font-bold' : 'text-slate-500'}">${c.entrada || '--:--'}</td>
+                        <td class="py-2.5 px-3 text-center font-mono ${c.saida_almoco ? 'text-amber-400 font-bold' : 'text-slate-500'}">${c.saida_almoco || '--:--'}</td>
+                        <td class="py-2.5 px-3 text-center font-mono ${c.retorno_almoco ? 'text-emerald-400 font-bold' : 'text-slate-500'}">${c.retorno_almoco || '--:--'}</td>
+                        <td class="py-2.5 px-3 text-center font-mono ${c.saida_final ? 'text-orange-400 font-bold' : 'text-slate-500'}">${c.saida_final || '--:--'}</td>
+                        <td class="py-2.5 px-3 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                c.status === 'Completo' ? 'bg-emerald-500/20 text-emerald-400' :
+                                c.status === 'Em andamento' ? 'bg-amber-500/20 text-amber-400' : 'bg-rose-500/20 text-rose-400'
+                            }">${c.status}</span>
+                        </td>
+                        <td class="py-2.5 px-3 text-center">
+                            <button onclick="abrirModalAjustarPonto('${c.id}', '${c.nome}', '${dataFiltro}')" class="px-2.5 py-1 bg-orange-500/10 hover:bg-orange-500 border border-orange-500/40 text-orange-400 hover:text-slate-950 font-bold rounded-lg text-[11px] transition inline-flex items-center gap-1 shadow-sm">
+                                <i data-lucide="edit-3" class="w-3 h-3"></i>
+                                <span>Ajustar</span>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+                lucide.createIcons();
+            } catch(e) {}
+        }
+
+        function changeDate(delta) {
+            const el = document.getElementById('filtroDataDiario');
+            const d = new Date(el.value + 'T12:00:00');
+            d.setDate(d.getDate() + delta);
+            el.value = d.toISOString().split('T')[0];
+            carregarPontosDiarios();
+        }
+
+        // ========================================================
+        // 1. AJUSTAR PONTO DIRETO PELO GABRIEL
+        // ========================================================
+        async function abrirModalAjustarPonto(colabId, colabNome, dataStr) {
+            document.getElementById('ajusteColabId').value = colabId;
+            document.getElementById('ajusteColabNome').innerText = colabNome;
+            document.getElementById('ajusteData').value = dataStr;
+
+            const [y, m, d] = dataStr.split('-');
+            document.getElementById('ajusteDataFormatada').innerText = `${d}/${m}/${y}`;
+            document.getElementById('ajusteMotivo').value = 'Ajuste autorizado pelo Diretor Gabriel';
+
+            try {
+                const res = await fetch(`/api/gestao/pontos-colaborador-dia?colaborador_id=${colabId}&data=${dataStr}`);
+                const data = await res.json();
+                document.getElementById('ajusteHorario_entrada').value = data.entrada || '';
+                document.getElementById('ajusteHorario_saida_almoco').value = data.saida_almoco || '';
+                document.getElementById('ajusteHorario_retorno_almoco').value = data.retorno_almoco || '';
+                document.getElementById('ajusteHorario_saida_final').value = data.saida_final || '';
+            } catch(e) {
+                document.getElementById('ajusteHorario_entrada').value = '';
+                document.getElementById('ajusteHorario_saida_almoco').value = '';
+                document.getElementById('ajusteHorario_retorno_almoco').value = '';
+                document.getElementById('ajusteHorario_saida_final').value = '';
+            }
+
+            document.getElementById('modalAjustarPonto').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function fecharModalAjustarPonto() {
+            document.getElementById('modalAjustarPonto').classList.add('hidden');
+        }
+
+        function limparHorariosAjuste() {
+            if (confirm('Deseja limpar todos os horários deste dia para este colaborador?')) {
+                document.getElementById('ajusteHorario_entrada').value = '';
+                document.getElementById('ajusteHorario_saida_almoco').value = '';
+                document.getElementById('ajusteHorario_retorno_almoco').value = '';
+                document.getElementById('ajusteHorario_saida_final').value = '';
+            }
+        }
+
+        async function handleSalvarAjustePonto(e) {
+            e.preventDefault();
+            const colaborador_id = document.getElementById('ajusteColabId').value;
+            const data = document.getElementById('ajusteData').value;
+            const entrada = document.getElementById('ajusteHorario_entrada').value;
+            const saida_almoco = document.getElementById('ajusteHorario_saida_almoco').value;
+            const retorno_almoco = document.getElementById('ajusteHorario_retorno_almoco').value;
+            const saida_final = document.getElementById('ajusteHorario_saida_final').value;
+            const motivo = document.getElementById('ajusteMotivo').value;
+
+            try {
+                const res = await fetch('/api/gestao/ajustar-ponto-dia', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        colaborador_id,
+                        data,
+                        entrada,
+                        saida_almoco,
+                        retorno_almoco,
+                        saida_final,
+                        motivo,
+                        gestor_nome: currentUser?.nome || 'Gabriel (Admin)'
+                    })
+                });
+                const dataRes = await res.json();
+                if (res.ok && dataRes.success) {
+                    alert('✅ Ponto ajustado e salvo com sucesso!');
+                    fecharModalAjustarPonto();
+                    carregarPontosDiarios();
+                    if (currentUser && currentUser.id === colaborador_id) {
+                        carregarMeuPontoHoje();
+                    }
+                } else {
+                    alert(dataRes.error || 'Erro ao salvar ajuste de ponto.');
+                }
+            } catch(e) {
+                alert('Erro de conexão ao salvar ajuste de ponto.');
+            }
+        }
+
+        // ========================================================
+        // 2. MODIFICAR TUDO DOS COLABORADORES & ACOMPANHAMENTO
+        // ========================================================
+        async function carregarColaboradoresGestao() {
+            try {
+                const res = await fetch('/api/colaboradores');
+                colaboradoresListaCache = await res.json();
+                const container = document.getElementById('colaboradoresGridGestao');
+
+                // Atualiza KPI de Cadastros Confirmados
+                const totalAtivos = colaboradoresListaCache.filter(c => c.ativo).length;
+                const totalAtualizados = colaboradoresListaCache.filter(c => c.ativo && c.dados_atualizados).length;
+                document.getElementById('badgeProgressoCadastros').innerText = `${totalAtualizados} de ${totalAtivos} confirmados`;
+
+                container.innerHTML = colaboradoresListaCache.map(c => `
+                    <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700 space-y-3 shadow-sm hover:border-slate-600 transition">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <span class="font-outfit font-bold text-sm text-white block">${c.nome}</span>
+                                <span class="text-xs text-orange-400 font-semibold">${c.cargo}</span>
+                                <span class="text-[10px] text-slate-400 block">${c.empresa} · Setor: ${c.setor}</span>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[9px] font-bold ${
+                                c.perfil === 'admin' ? 'bg-orange-500/20 text-orange-400' : 'bg-slate-700 text-slate-300'
+                            }">${c.perfil === 'admin' ? 'Admin / RH' : 'Colaborador'}</span>
+                        </div>
+
+                        <!-- Status de Atualização Cadastral Acompanhado pelo Gabriel -->
+                        <div class="flex items-center justify-between p-2 rounded-xl text-[11px] ${
+                            c.dados_atualizados 
+                                ? 'bg-emerald-950/30 border border-emerald-500/30 text-emerald-300' 
+                                : 'bg-amber-950/30 border border-amber-500/30 text-amber-300'
+                        }">
+                            <div class="flex items-center gap-1.5 font-bold">
+                                <i data-lucide="${c.dados_atualizados ? 'check-circle-2' : 'clock'}" class="w-3.5 h-3.5"></i>
+                                <span>${c.dados_atualizados ? 'Cadastro Confirmado' : 'Pendente de Atualização'}</span>
+                            </div>
+                            <span class="text-[9px] opacity-80">${c.atualizado_em ? 'Atualizado em ' + c.atualizado_em : 'Aguardando login'}</span>
+                        </div>
+
+                        <div class="bg-slate-900 p-2.5 rounded-xl border border-slate-700/80 text-[11px] space-y-1 font-mono">
+                            <div class="flex justify-between text-slate-400">
+                                <span>CPF:</span>
+                                <span class="text-white font-bold">${c.cpf}</span>
+                            </div>
+                            <div class="flex justify-between text-slate-400">
+                                <span>Telefone:</span>
+                                <span class="${c.telefone ? 'text-white' : 'text-slate-500 italic'}">${c.telefone || 'Não informado'}</span>
+                            </div>
+                            <div class="flex justify-between text-slate-400">
+                                <span>E-mail:</span>
+                                <span class="${c.email ? 'text-white truncate max-w-[170px]' : 'text-slate-500 italic'}">${c.email || 'Não informado'}</span>
+                            </div>
+                            <div class="flex justify-between text-slate-400">
+                                <span>Nascimento:</span>
+                                <span class="${c.data_nascimento ? 'text-white' : 'text-slate-500 italic'}">${c.data_nascimento || 'Não informado'}</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-1 flex items-center justify-end gap-2">
+                            <button onclick="abrirModalEditarColaborador('${c.id}')" class="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-xl text-xs transition flex items-center gap-1">
+                                <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+                                <span>Modificar Dados</span>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+                lucide.createIcons();
+            } catch(e) {}
+        }
+
+        function abrirModalNovoColaborador() {
+            document.getElementById('editColabId').value = '';
+            document.getElementById('tituloModalColab').innerText = 'Novo Colaborador';
+            document.getElementById('editColabNome').value = '';
+            document.getElementById('editColabCpf').value = '';
+            document.getElementById('editColabMatricula').value = '';
+            document.getElementById('editColabTelefone').value = '';
+            document.getElementById('editColabEmail').value = '';
+            document.getElementById('editColabCargo').value = '';
+            document.getElementById('editColabEmpresa').value = 'B2 Energia Solar';
+            document.getElementById('editColabAdmissao').value = new Date().toISOString().split('T')[0];
+            document.getElementById('editColabNascimento').value = '1995-01-01';
+            document.getElementById('editColabPerfil').value = 'colaborador';
+            document.getElementById('editColabAtivo').value = 'true';
+            document.getElementById('editColabNovaSenha').value = '';
+            document.getElementById('btnExcluirColab').classList.add('hidden');
+
+            document.getElementById('modalEditarColaborador').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function abrirModalEditarColaborador(id) {
+            const c = colaboradoresListaCache.find(x => x.id === id);
+            if (!c) return;
+
+            document.getElementById('editColabId').value = c.id;
+            document.getElementById('tituloModalColab').innerText = `Modificar: ${c.nome.split(' ')[0]}`;
+            document.getElementById('editColabNome').value = c.nome;
+            document.getElementById('editColabCpf').value = c.cpf;
+            document.getElementById('editColabMatricula').value = c.matricula || '';
+            document.getElementById('editColabTelefone').value = c.telefone || '';
+            document.getElementById('editColabEmail').value = c.email || '';
+            document.getElementById('editColabCargo').value = c.cargo || '';
+            document.getElementById('editColabEmpresa').value = c.empresa || 'B2 Energia Solar';
+            document.getElementById('editColabAdmissao').value = c.data_admissao || '';
+            document.getElementById('editColabNascimento').value = c.data_nascimento || '';
+            document.getElementById('editColabPerfil').value = c.perfil || 'colaborador';
+            document.getElementById('editColabAtivo').value = c.ativo ? 'true' : 'false';
+            document.getElementById('editColabNovaSenha').value = '';
+
+            if (c.id !== 'colab_1') {
+                document.getElementById('btnExcluirColab').classList.remove('hidden');
+            } else {
+                document.getElementById('btnExcluirColab').classList.add('hidden');
+            }
+
+            document.getElementById('modalEditarColaborador').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function fecharModalColaborador() {
+            document.getElementById('modalEditarColaborador').classList.add('hidden');
+        }
+
+        async function handleSalvarColaborador(e) {
+            e.preventDefault();
+            const id = document.getElementById('editColabId').value;
+            const nome = document.getElementById('editColabNome').value.trim();
+            const cpf = document.getElementById('editColabCpf').value.trim();
+            const matricula = document.getElementById('editColabMatricula').value.trim();
+            const telefone = document.getElementById('editColabTelefone').value.trim();
+            const email = document.getElementById('editColabEmail').value.trim();
+            const cargo = document.getElementById('editColabCargo').value.trim();
+            const empresa = document.getElementById('editColabEmpresa').value;
+            const data_admissao = document.getElementById('editColabAdmissao').value;
+            const data_nascimento = document.getElementById('editColabNascimento').value;
+            const perfil = document.getElementById('editColabPerfil').value;
+            const ativo = document.getElementById('editColabAtivo').value === 'true';
+            const nova_senha = document.getElementById('editColabNovaSenha').value.trim();
+
+            try {
+                const res = await fetch('/api/gestao/colaborador/salvar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id,
+                        nome,
+                        cpf,
+                        matricula,
+                        telefone,
+                        email,
+                        cargo,
+                        empresa,
+                        data_admissao,
+                        data_nascimento,
+                        perfil,
+                        ativo,
+                        nova_senha
+                    })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    alert('✅ Colaborador salvo com sucesso!');
+                    fecharModalColaborador();
+                    carregarColaboradoresGestao();
+                    preencherSelects();
+                } else {
+                    alert(data.error || 'Erro ao salvar colaborador.');
+                }
+            } catch(e) {
+                alert('Erro de conexão ao salvar colaborador.');
+            }
+        }
+
+        async function handleExcluirColaborador() {
+            const id = document.getElementById('editColabId').value;
+            if (!id) return;
+
+            if (confirm('Tem certeza que deseja remover este colaborador?')) {
+                try {
+                    const res = await fetch('/api/gestao/colaborador/excluir', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ colaborador_id: id })
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.success) {
+                        alert('✅ Colaborador excluído com sucesso.');
+                        fecharModalColaborador();
+                        carregarColaboradoresGestao();
+                        preencherSelects();
+                    } else {
+                        alert(data.error || 'Erro ao excluir colaborador.');
+                    }
+                } catch(e) {
+                    alert('Erro de conexão ao excluir.');
+                }
+            }
+        }
+
+        // ========================================================
+        // APROVAÇÕES E SOLICITAÇÕES
+        // ========================================================
+        async function carregarSolicitacoesRh() {
+            try {
+                const res = await fetch('/api/rh/solicitacoes');
+                const data = await res.json();
+
+                const listaSolic = document.getElementById('listaSolicitacoesRh');
+                const solicitacoesPendentes = (data || []).filter(s => s.status === 'pendente');
+
+                if (solicitacoesPendentes.length === 0) {
+                    listaSolic.innerHTML = '<p class="text-slate-400 py-3 text-center">Nenhuma solicitação de inclusão pendente.</p>';
+                } else {
+                    listaSolic.innerHTML = solicitacoesPendentes.map(s => `
+                        <div class="p-3 bg-slate-900 border border-slate-700/80 rounded-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div>
+                                <span class="font-bold text-white text-xs block">${s.colaborador_nome}</span>
+                                <span class="text-[10px] text-slate-400">CPF: ${s.colaborador_cpf} · Data: ${s.data}</span>
+                                <div class="mt-1">
+                                    <span class="px-2 py-0.5 rounded bg-orange-950/50 border border-orange-500/40 text-orange-300 font-mono font-bold text-[10px]">
+                                        Horário Exato Solicitado: ${s.horario_solicitado}
+                                    </span>
+                                </div>
+                                <span class="text-[11px] text-slate-300 italic block mt-1">"${s.motivo}"</span>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button onclick="responderSolicitacaoRh('${s.id}', true)" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition">
+                                    Aprovar
+                                </button>
+                                <button onclick="responderSolicitacaoRh('${s.id}', false)" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs transition">
+                                    Recusar
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch(e) {}
+        }
+
+        async function responderSolicitacaoRh(id, aprovar) {
+            try {
+                const res = await fetch('/api/rh/aprovar-solicitacao', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ solicitacao_id: id, aprovar, gestor_nome: currentUser?.nome || 'Gabriel (Admin)' })
+                });
+                if (res.ok) {
+                    alert(aprovar ? '✅ Ponto aprovado e registrado com sucesso!' : '❌ Solicitação recusada.');
+                    carregarSolicitacoesRh();
+                    carregarPontosDiarios();
+                }
+            } catch(e) {}
+        }
+
+        async function preencherSelects() {
+            const res = await fetch('/api/colaboradores');
+            const list = await res.json();
+            document.getElementById('selectEspelhoColab').innerHTML = list.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+            document.getElementById('anexoColabId').innerHTML = list.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+            const now = new Date();
+            document.getElementById('selectEspelhoMes').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+        }
+
+        async function carregarEspelhoPonto() {
+            const colabId = document.getElementById('selectEspelhoColab').value;
+            const mes = document.getElementById('selectEspelhoMes').value;
+            if (!colabId) return;
+
+            try {
+                const res = await fetch(`/api/gestao/espelho-ponto?colaborador_id=${colabId}&mes=${mes}`);
+                const data = await res.json();
+                document.getElementById('espelhoNome').innerText = data.colaborador.nome;
+                document.getElementById('espelhoCpf').innerText = data.colaborador.cpf;
+
+                const tbody = document.getElementById('espelhoTabelaBody');
+                if (data.dias.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="p-3 text-center text-slate-400">Nenhum registro no período.</td></tr>';
+                } else {
+                    tbody.innerHTML = data.dias.map(d => `
+                        <tr>
+                            <td class="p-2 border font-bold">${d.data}</td>
+                            <td class="p-2 border text-center font-mono">${d.entrada}</td>
+                            <td class="p-2 border text-center font-mono">${d.saidaAlmoco}</td>
+                            <td class="p-2 border text-center font-mono">${d.retornoAlmoco}</td>
+                            <td class="p-2 border text-center font-mono">${d.saidaFinal}</td>
+                            <td class="p-2 border text-center font-bold text-emerald-600">${d.ocorrencia}</td>
+                        </tr>
+                    `).join('');
+                }
+            } catch(e) {}
+        }
+
+        function abrirModalAnexarRh() {
+            document.getElementById('modalAnexarRh').classList.remove('hidden');
+            preencherSelects();
+        }
+        function fecharModalAnexarRh() { document.getElementById('modalAnexarRh').classList.add('hidden'); }
+
+        async function handleSalvarDocumentoRh(e) {
+            e.preventDefault();
+            const colaborador_id = document.getElementById('anexoColabId').value;
+            const tipo_doc = document.getElementById('anexoTipoDoc').value;
+            const titulo = document.getElementById('anexoTitulo').value;
+
+            try {
+                const res = await fetch('/api/rh/anexar-documento', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ colaborador_id, tipo_doc, titulo })
+                });
+                if (res.ok) {
+                    alert('✅ Documento disponibilizado com sucesso!');
+                    fecharModalAnexarRh();
+                }
+            } catch(e) {
+                alert('Erro ao anexar documento.');
+            }
+        }
+
+        async function verComprovante(id) {
+            try {
+                const res = await fetch(`/api/ponto/comprovante/${id}`);
+                const data = await res.json();
+                if (res.ok) {
+                    const c = data.comprovante;
+                    document.getElementById('compNome').innerText = c.colaborador;
+                    document.getElementById('compCpf').innerText = c.cpf;
+                    document.getElementById('compDataHora').innerText = `${c.data} às ${c.horario}`;
+                    document.getElementById('compTipo').innerText = c.tipo.replace('_', ' ');
+                    document.getElementById('compHash').innerText = c.hash;
+                    document.getElementById('modalComprovante').classList.remove('hidden');
+                    lucide.createIcons();
+                }
+            } catch(e) {}
+        }
+
+        function fecharModalComprovante() {
+            document.getElementById('modalComprovante').classList.add('hidden');
+        }
+    
+        // ========================================================
+        // FOLHA DE PONTO MENSAL (ESPELHO CLT EM PDF)
+        // ========================================================
+        async function abrirModalFolhaPontoMensal() {
+            document.getElementById('modalFolhaPontoMensal').classList.remove('hidden');
+            lucide.createIcons();
+
+            // Preencher colaboradores no select
+            const selColab = document.getElementById('selectFolhaColaborador');
+            selColab.innerHTML = '';
+            
+            try {
+                const res = await fetch('/api/colaboradores');
+                const colabs = await res.json();
+                colabs.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.id;
+                    opt.innerText = `${c.nome} (${c.empresa || 'B2'})`;
+                    if (currentUser && currentUser.id === c.id) opt.selected = true;
+                    selColab.appendChild(opt);
+                });
+            } catch(e) {
+                console.error('Erro ao listar colaboradores para folha:', e);
+            }
+
+            carregarFolhaPontoMensal();
+        }
+
+        function fecharModalFolhaPontoMensal() {
+            document.getElementById('modalFolhaPontoMensal').classList.add('hidden');
+        }
+
+        async function carregarFolhaPontoMensal() {
+            const colabId = document.getElementById('selectFolhaColaborador').value;
+            const mes = document.getElementById('selectFolhaMes').value;
+            const ano = document.getElementById('selectFolhaAno').value;
+
+            if (!colabId) return;
+
+            try {
+                const res = await fetch(`/api/gestao/folha-ponto-mensal?colaborador_id=${colabId}&mes=${mes}&ano=${ano}`);
+                const data = await res.json();
+
+                // Cabeçalho
+                document.getElementById('folhaColabNome').innerText = data.colaborador.nome;
+                document.getElementById('folhaColabCpf').innerText = data.colaborador.cpf;
+                document.getElementById('folhaColabCargo').innerText = `${data.colaborador.cargo} (${data.colaborador.empresa || 'B2 Solar'})`;
+                document.getElementById('folhaColabAdmissao').innerText = data.colaborador.dataAdmissao;
+                document.getElementById('folhaMesAnoRef').innerText = `${data.periodo.mesExtenso.toUpperCase()} / ${data.periodo.ano}`;
+                document.getElementById('folhaInfoPeriodo').innerText = `Folha de ${data.colaborador.nome} - ${data.periodo.mesExtenso}/${data.periodo.ano}`;
+                document.getElementById('folhaAssinaturaColabNome').innerText = data.colaborador.nome;
+
+                // Totais
+                document.getElementById('folhaResumoDias').innerText = `${data.totais.diasTrabalhados} dias`;
+                document.getElementById('folhaResumoHoras').innerText = data.totais.totalHorasTrabalhadas;
+                document.getElementById('folhaResumoExtras').innerText = data.totais.totalHorasExtras;
+
+                // Tabela
+                const tbody = document.getElementById('folhaTbodyDias');
+                tbody.innerHTML = '';
+
+                data.dias.forEach(d => {
+                    const tr = document.createElement('tr');
+                    tr.className = d.isFimDeSemana ? 'bg-slate-50 border-b border-slate-200' : 'border-b border-slate-200 hover:bg-slate-50';
+                    tr.innerHTML = `
+                        <td class="p-1 border border-slate-300 text-center font-bold">${String(d.dia).padStart(2, '0')}</td>
+                        <td class="p-1 border border-slate-300 ${d.isFimDeSemana ? 'text-slate-400 font-bold' : 'font-medium'}">${d.diaSemana}</td>
+                        <td class="p-1 border border-slate-300 text-center font-mono ${d.entrada !== '--:--' ? 'font-bold text-slate-900' : 'text-slate-400'}">${d.entrada}</td>
+                        <td class="p-1 border border-slate-300 text-center font-mono ${d.saidaAlmoco !== '--:--' ? 'font-bold text-slate-900' : 'text-slate-400'}">${d.saidaAlmoco}</td>
+                        <td class="p-1 border border-slate-300 text-center font-mono ${d.retornoAlmoco !== '--:--' ? 'font-bold text-slate-900' : 'text-slate-400'}">${d.retornoAlmoco}</td>
+                        <td class="p-1 border border-slate-300 text-center font-mono ${d.saidaFinal !== '--:--' ? 'font-bold text-slate-900' : 'text-slate-400'}">${d.saidaFinal}</td>
+                        <td class="p-1 border border-slate-300 text-center font-mono font-bold ${d.totalHoras !== '--:--' ? 'text-indigo-900 bg-indigo-50/50' : 'text-slate-400'}">${d.totalHoras}</td>
+                        <td class="p-1 border border-slate-300 text-[10px] ${d.isFimDeSemana ? 'text-slate-400 italic' : 'text-slate-700'}">${d.obs}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+            } catch(e) {
+                console.error('Erro ao carregar folha:', e);
+            }
+        }
+
+        function imprimirFolhaPonto() {
+            window.print();
+        }
+
+        function baixarPdfOficial() {
+            const colabId = document.getElementById('selectFolhaColaborador').value;
+            const mapNomes = {
+                'colab_leonardo': 'Leonardo_Augusto_Mariano_de_Amorim',
+                'colab_gabriel_santos': 'Gabriel_Santos_de_Souza',
+                'colab_allef': 'Allef_Da_Silva_De_Souza',
+                'colab_adriel': 'Adriel_dos_Santos_Petreira'
+            };
+            const nomeArq = mapNomes[colabId];
+            if (nomeArq) {
+                const url = `/folhas_pdf/Folha_Ponto_Novembro_2026_${nomeArq}.pdf`;
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Folha_Ponto_Novembro_2026_${nomeArq}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            } else {
+                imprimirFolhaPonto();
+            }
+        }
+
+        // ========================================================
+        // LGPD & COOKIE CONSENT BANNER
+        // ========================================================
+        function aceitarLgpdCookies() {
+            localStorage.setItem('b2_lgpd_accepted', 'true');
+            const banner = document.getElementById('bannerLgpdCookies');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        function abrirModalLgpd() {
+            document.getElementById('modalLgpdDetalhes').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function fecharModalLgpd() {
+            document.getElementById('modalLgpdDetalhes').classList.add('hidden');
+        }
+
+        // Verificar consentimento LGPD ao iniciar
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!localStorage.getItem('b2_lgpd_accepted')) {
+                const b = document.getElementById('bannerLgpdCookies');
+                if (b) b.classList.remove('hidden');
+            }
+        });
+
+    </script>
+
+    <!-- ======================================================== -->
+    <!-- MODAL FOLHA DE PONTO MENSAL (ESPELHO CLT EM PDF)         -->
+    <!-- ======================================================== -->
+    <div id="modalFolhaPontoMensal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-slate-900 theme-light:bg-white text-white rounded-3xl max-w-4xl w-full p-4 sm:p-6 border border-slate-700/80 space-y-4 max-h-[92vh] flex flex-col">
+            <!-- Topo do Modal -->
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 no-print">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-outfit font-bold text-base text-white">Folha de Ponto Mensal (Espelho CLT)</h3>
+                        <p class="text-[11px] text-slate-400">Gere e salve em PDF a folha oficial de ponto de cada colaborador</p>
+                    </div>
+                </div>
+                <button onclick="fecharModalFolhaPontoMensal()" class="text-slate-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Filtros: Colaborador e Mês -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 no-print bg-slate-800/80 p-3 rounded-2xl border border-slate-700/80">
+                <div>
+                    <label class="block text-[11px] text-slate-400 font-bold mb-1">Colaborador:</label>
+                    <select id="selectFolhaColaborador" onchange="carregarFolhaPontoMensal()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-medium">
+                        <!-- Preenchido dinamicamente -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] text-slate-400 font-bold mb-1">Mês de Referência:</label>
+                    <select id="selectFolhaMes" onchange="carregarFolhaPontoMensal()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-medium">
+                        <option value="1">Janeiro</option>
+                        <option value="2">Fevereiro</option>
+                        <option value="3">Março</option>
+                        <option value="4">Abril</option>
+                        <option value="5">Maio</option>
+                        <option value="6">Junho</option>
+                        <option value="7">Julho</option>
+                        <option value="8">Agosto</option>
+                        <option value="9">Setembro</option>
+                        <option value="10">Outubro</option>
+                        <option value="11" selected>Novembro</option>
+                        <option value="12">Dezembro</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] text-slate-400 font-bold mb-1">Ano:</label>
+                    <select id="selectFolhaAno" onchange="carregarFolhaPontoMensal()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 font-medium">
+                        <option value="2025">2025</option>
+                        <option value="2026" selected>2026</option>
+                        <option value="2027">2027</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Botões de Ação -->
+            <div class="flex items-center justify-between no-print pt-1">
+                <span class="text-xs text-slate-400" id="folhaInfoPeriodo">Visualizando folha do mês</span>
+                <div class="flex items-center gap-2">
+                    <button onclick="baixarPdfOficial()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5 shadow-md">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Baixar PDF Pronto</span>
+                    </button>
+                    <button onclick="imprimirFolhaPonto()" class="bg-orange-500 hover:bg-orange-600 text-slate-950 font-black px-4 py-2 rounded-xl text-xs transition flex items-center gap-2 shadow-lg">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>Imprimir / PDF A4</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ÁREA DA FOLHA DE PONTO (DOCUMENTO A4 IMPRIMÍVEL) -->
+            <div class="overflow-y-auto flex-1 pr-1 bg-white text-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-300 shadow-inner" id="folhaPontoPrintArea" style="color: #0f172a !important; background-color: #ffffff !important;">
+                <!-- Cabeçalho do Documento -->
+                <div class="flex items-center justify-between border-b-2 border-slate-900 pb-3 mb-4">
+                    <div class="flex items-center gap-3">
+                        <img src="/logo_b2_lb.jpg" class="w-12 h-12 rounded-full border border-orange-500 object-cover">
+                        <div>
+                            <h2 class="font-outfit font-black text-base text-slate-900 tracking-tight" id="folhaEmpresaNome">B2 ENERGIA SOLAR & LB BLOCOS</h2>
+                            <p class="text-[10px] text-slate-600">CNPJ: 45.123.890/0001-99 · Controle Oficial de Ponto Eletrônico (Portaria 671/MTP)</p>
+                            <p class="text-[10px] text-slate-600">Sede: Serra / Vitória - Espírito Santo</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="inline-block bg-slate-900 text-white font-black text-xs px-3 py-1 rounded-lg">ESPELHO DE PONTO</span>
+                        <p class="text-xs font-bold text-orange-600 mt-1" id="folhaMesAnoRef">NOVEMBRO / 2026</p>
+                    </div>
+                </div>
+
+                <!-- Dados do Colaborador -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-slate-100 p-3 rounded-xl border border-slate-300 mb-4 text-slate-800">
+                    <div>
+                        <span class="block text-[10px] text-slate-500 uppercase font-bold">Colaborador:</span>
+                        <strong class="font-bold text-slate-900" id="folhaColabNome">-</strong>
+                    </div>
+                    <div>
+                        <span class="block text-[10px] text-slate-500 uppercase font-bold">CPF:</span>
+                        <strong class="font-bold text-slate-900" id="folhaColabCpf">-</strong>
+                    </div>
+                    <div>
+                        <span class="block text-[10px] text-slate-500 uppercase font-bold">Cargo / Função:</span>
+                        <strong class="font-bold text-slate-900" id="folhaColabCargo">-</strong>
+                    </div>
+                    <div>
+                        <span class="block text-[10px] text-slate-500 uppercase font-bold">Data de Admissão:</span>
+                        <strong class="font-bold text-slate-900" id="folhaColabAdmissao">-</strong>
+                    </div>
+                </div>
+
+                <!-- Tabela de Dias do Mês -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-[11px] text-slate-900 border border-slate-300">
+                        <thead>
+                            <tr class="bg-slate-200 border-b border-slate-400 text-slate-900 font-bold uppercase text-[10px]">
+                                <th class="p-1.5 border border-slate-300 text-center">Dia</th>
+                                <th class="p-1.5 border border-slate-300">Semana</th>
+                                <th class="p-1.5 border border-slate-300 text-center text-emerald-800">1. Entrada</th>
+                                <th class="p-1.5 border border-slate-300 text-center text-amber-800">2. Saída Alm.</th>
+                                <th class="p-1.5 border border-slate-300 text-center text-amber-800">3. Ret. Alm.</th>
+                                <th class="p-1.5 border border-slate-300 text-center text-emerald-800">4. Saída Fin.</th>
+                                <th class="p-1.5 border border-slate-300 text-center font-black">Total</th>
+                                <th class="p-1.5 border border-slate-300">Ocorrência / Assinatura</th>
+                            </tr>
+                        </thead>
+                        <tbody id="folhaTbodyDias">
+                            <!-- Inserido dinamicamente -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Resumo Geral de Horas do Mês -->
+                <div class="grid grid-cols-3 gap-3 mt-4 text-xs bg-slate-100 p-3 rounded-xl border border-slate-300">
+                    <div>
+                        <span class="text-slate-600 block text-[10px] uppercase font-bold">Dias Trabalhados:</span>
+                        <strong class="text-slate-950 font-black text-sm" id="folhaResumoDias">0 dias</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-600 block text-[10px] uppercase font-bold">Total de Horas Trabalhadas:</span>
+                        <strong class="text-emerald-700 font-black text-sm" id="folhaResumoHoras">00h00</strong>
+                    </div>
+                    <div>
+                        <span class="text-slate-600 block text-[10px] uppercase font-bold">Horas Extras no Mês:</span>
+                        <strong class="text-orange-600 font-black text-sm" id="folhaResumoExtras">00h00</strong>
+                    </div>
+                </div>
+
+                <!-- Campo de Assinaturas Formais -->
+                <div class="grid grid-cols-2 gap-8 mt-8 pt-6 border-t border-slate-300 text-center text-xs">
+                    <div>
+                        <div class="border-b border-slate-900 w-3/4 mx-auto mb-1"></div>
+                        <strong class="block text-slate-900 font-bold" id="folhaAssinaturaColabNome">Colaborador</strong>
+                        <span class="text-[10px] text-slate-500">Declaro que as marcações acima conferem fielmente.</span>
+                    </div>
+                    <div>
+                        <div class="border-b border-slate-900 w-3/4 mx-auto mb-1"></div>
+                        <strong class="block text-slate-900 font-bold">Gabriel Vinicius Serpa</strong>
+                        <span class="text-[10px] text-slate-500">Gestão de RH / Diretoria — B2 Solar & LB Blocos</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ======================================================== -->
+    <!-- BANNER DE COOKIES & SEGURANÇA LGPD (LEI 13.709/2018)     -->
+    <!-- ======================================================== -->
+    <div id="bannerLgpdCookies" class="fixed bottom-0 inset-x-0 z-50 p-3 sm:p-4 bg-slate-950/95 backdrop-blur-md border-t-2 border-orange-500 text-white shadow-2xl transition">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-orange-500/20 text-orange-400 border border-orange-500/30 flex items-center justify-center shrink-0">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </div>
+                <div class="text-xs">
+                    <h4 class="font-bold text-sm text-white flex items-center gap-2">
+                        <span>Privacidade, Cookies & Proteção de Dados (LGPD)</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold">Conexão Segura SSL</span>
+                    </h4>
+                    <p class="text-slate-300 mt-0.5 leading-relaxed">
+                        Este aplicativo corporativo utiliza cookies e dados de geolocalização estritamente necessários para autenticação segura e registro legal de ponto eletrônico (Portaria 671/MTP). Seus dados são protegidos por criptografia de ponta a ponta em conformidade com a <strong>LGPD (Lei nº 13.709/2018)</strong>.
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto shrink-0 justify-end">
+                <button onclick="abrirModalLgpd()" class="text-slate-300 hover:text-white underline text-xs px-2 py-1 transition font-medium">
+                    Ler Termos
+                </button>
+                <button onclick="aceitarLgpdCookies()" class="bg-orange-500 hover:bg-orange-600 text-slate-950 font-black px-4 py-2.5 rounded-xl text-xs transition shadow flex items-center gap-1.5 active:scale-95">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    <span>Concordar e Continuar</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL POLÍTICA DE PRIVACIDADE E SEGURANÇA LGPD -->
+    <div id="modalLgpdDetalhes" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-slate-900 text-white rounded-3xl max-w-lg w-full p-6 border border-slate-700/80 space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="shield" class="w-5 h-5 text-orange-400"></i>
+                    <h3 class="font-outfit font-bold text-base text-white">Política de Privacidade & LGPD</h3>
+                </div>
+                <button onclick="fecharModalLgpd()" class="text-slate-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="text-xs text-slate-300 space-y-3 leading-relaxed">
+                <p><strong>1. Finalidade do Tratamento:</strong> Os dados pessoais coletados (Nome, CPF, Data de Nascimento, Contato, Localização GPS e Registros de Horário) são utilizados exclusivamente para o cumprimento de obrigação legal trabalhista (Consolidação das Leis do Trabalho - CLT e Portaria nº 671/MTP do Ministério do Trabalho e Previdência).</p>
+                <p><strong>2. Segurança da Informação:</strong> Todo o tráfego de dados é criptografado via protocolo HTTPS/TLS de padrão bancário. Senhas são armazenadas de forma segura e os comprovantes digitais possuem assinatura SHA-256 inviolável.</p>
+                <p><strong>3. Compartilhamento:</strong> A B2 Energia Solar e LB Blocos Leves não compartilham nem comercializam dados dos colaboradores com terceiros não autorizados.</p>
+                <p><strong>4. Acesso em Qualquer Rede:</strong> O acesso é liberado via conexão segura independente do provedor de internet ou Wi-Fi utilizado pelo colaborador.</p>
+            </div>
+            <div class="pt-2">
+                <button onclick="aceitarLgpdCookies(); fecharModalLgpd();" class="w-full py-3 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider transition">
+                    Entendi e Concordo
+                </button>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

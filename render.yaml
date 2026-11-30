@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: b2-ponto-app
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server/index.js
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
