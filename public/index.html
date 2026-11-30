@@ -738,6 +738,20 @@
                                     <span class="text-[10px] text-orange-400 font-bold">Aniversários</span>
                                 </div>
                             </button>
+
+                            <!-- 7. Instalar App no Celular -->
+                            <button onclick="acionarInstalacaoApp()" class="col-span-2 bg-gradient-to-r from-orange-500/10 to-amber-500/10 hover:from-orange-500/20 hover:to-amber-500/20 p-3 rounded-2xl border border-orange-500/30 text-left transition flex items-center justify-between group active:scale-95 shadow-sm">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-7 h-7 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center group-hover:scale-105 transition">
+                                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                    </div>
+                                    <div>
+                                        <span class="font-bold text-xs text-white block">Instalar App no Celular</span>
+                                        <span class="text-[10px] text-slate-400">Ícone oficial na sua tela inicial</span>
+                                    </div>
+                                </div>
+                                <i data-lucide="chevron-right" class="w-4 h-4 text-orange-400"></i>
+                            </button>
                         </div>
                     </div>
 
@@ -1452,6 +1466,63 @@
         </div>
     </div>
 
+    <!-- MODAL 12: COMO INSTALAR O APLICATIVO NO CELULAR (PWA) -->
+    <div id="modalInstrucaoPwa" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 theme-light:bg-white text-white rounded-3xl max-w-sm w-full p-6 border border-slate-700/80 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 theme-light:border-slate-200 pb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-outfit font-bold text-sm text-white theme-light:text-slate-900">Instalar B2 Ponto</h3>
+                        <p class="text-[10px] text-slate-400">Adicione o ícone na tela inicial</p>
+                    </div>
+                </div>
+                <button onclick="fecharModalPwa()" class="text-slate-400 hover:text-white theme-light:hover:text-slate-900 p-1">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                <!-- Seção Android / Chrome -->
+                <div class="p-3 bg-slate-800/80 theme-light:bg-slate-50 rounded-2xl border border-slate-700/60 theme-light:border-slate-200 space-y-1.5">
+                    <div class="flex items-center gap-2 font-bold text-orange-400 theme-light:text-orange-600 text-xs">
+                        <i data-lucide="chrome" class="w-4 h-4"></i>
+                        <span>No Android (Google Chrome):</span>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1 text-slate-300 theme-light:text-slate-700 text-[11px] leading-relaxed">
+                        <li>Toque nos <strong>3 pontinhos (⋮)</strong> no canto superior direito do Chrome.</li>
+                        <li>Selecione <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</li>
+                        <li>Toque em <strong>"Instalar"</strong>. Pronto! O app B2 Ponto aparecerá direto na sua tela inicial.</li>
+                    </ol>
+                </div>
+
+                <!-- Seção iPhone / Safari -->
+                <div class="p-3 bg-slate-800/80 theme-light:bg-slate-50 rounded-2xl border border-slate-700/60 theme-light:border-slate-200 space-y-1.5">
+                    <div class="flex items-center gap-2 font-bold text-indigo-400 theme-light:text-indigo-600 text-xs">
+                        <i data-lucide="share" class="w-4 h-4"></i>
+                        <span>No iPhone / iOS (Safari):</span>
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1 text-slate-300 theme-light:text-slate-700 text-[11px] leading-relaxed">
+                        <li>Toque no botão de <strong>Compartilhar</strong> (ícone de quadrado com a seta para cima <i data-lucide="upload" class="inline w-3 h-3"></i> no rodapé).</li>
+                        <li>Role as opções e toque em <strong>"Adicionar à Tela de Início"</strong>.</li>
+                        <li>Toque em <strong>"Adicionar"</strong> no canto superior direito.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="space-y-2 pt-1">
+                <button onclick="fecharModalPwa()" class="w-full py-3 bg-orange-500 hover:bg-orange-600 text-slate-950 font-black rounded-xl text-xs uppercase tracking-wider transition shadow-lg shadow-orange-500/20">
+                    Entendi, Fechar
+                </button>
+                <button onclick="fecharBannerPwaDefinitivo()" class="w-full py-2 bg-transparent text-slate-400 hover:text-white theme-light:hover:text-slate-900 text-[11px] font-semibold transition">
+                    Não exibir mais esta notificação
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ======================================================== -->
     <!-- JAVASCRIPT DO APP                                        -->
     <!-- ======================================================== -->
@@ -1486,8 +1557,14 @@
         });
 
         function fecharBannerPwa() {
-            document.getElementById('pwaBannerTop').classList.add('hidden');
+            const banner = document.getElementById('pwaBannerTop');
+            if (banner) banner.classList.add('hidden');
             localStorage.setItem('b2_pwa_banner_dismissed', 'true');
+        }
+
+        function fecharBannerPwaDefinitivo() {
+            fecharBannerPwa();
+            fecharModalPwa();
         }
 
         function acionarInstalacaoApp() {
@@ -1495,17 +1572,22 @@
                 deferredPrompt.prompt();
                 deferredPrompt.userChoice.then((choice) => {
                     if (choice.outcome === 'accepted') {
-                        document.getElementById('pwaBannerTop').classList.add('hidden');
+                        fecharBannerPwa();
                     }
                     deferredPrompt = null;
                 });
             } else {
-                document.getElementById('modalInstrucaoPwa').classList.remove('hidden');
+                const modal = document.getElementById('modalInstrucaoPwa');
+                if (modal) {
+                    modal.classList.remove('hidden');
+                    if (window.lucide) lucide.createIcons();
+                }
             }
         }
 
         function fecharModalPwa() {
-            document.getElementById('modalInstrucaoPwa').classList.add('hidden');
+            const modal = document.getElementById('modalInstrucaoPwa');
+            if (modal) modal.classList.add('hidden');
         }
 
         // ========================================================
@@ -1547,8 +1629,10 @@
             checkSavedSession();
             requestGps();
 
-            if (!localStorage.getItem('b2_pwa_banner_dismissed')) {
-                document.getElementById('pwaBannerTop').classList.remove('hidden');
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            if (!isStandalone && !localStorage.getItem('b2_pwa_banner_dismissed')) {
+                const b = document.getElementById('pwaBannerTop');
+                if (b) b.classList.remove('hidden');
             }
         });
 
