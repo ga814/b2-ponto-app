@@ -7,12 +7,12 @@
     
     <!-- PWA & Mobile Meta Tags -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#f97316">
+    <meta name="theme-color" content="#0f172a">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="B2 Ponto">
     <link rel="apple-touch-icon" href="/icon-192.png">
-    <link rel="icon" type="image/jpeg" href="/logo_b2_lb.jpg">
+    <link rel="icon" type="image/png" href="/logo_icone.png">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -455,6 +455,44 @@
             color: #0f172a !important;
         }
 
+        
+        /* BOTÕES PRINCIPAIS EXECUTIVOS NO MODO CLARO */
+        body.theme-light #btnRegistrarPonto {
+            background: #0f172a !important;
+            color: #ffffff !important;
+            border: 1px solid #0f172a !important;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15) !important;
+        }
+        body.theme-light #btnRegistrarPonto:hover {
+            background: #1e293b !important;
+        }
+        body.theme-light form button[type="submit"] {
+            background: #0f172a !important;
+            color: #ffffff !important;
+            border: 1px solid #0f172a !important;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15) !important;
+        }
+        body.theme-light form button[type="submit"]:hover {
+            background: #1e293b !important;
+        }
+        body.theme-light #btnColabMobile_ponto.bg-slate-100 {
+            background-color: #0f172a !important;
+            color: #ffffff !important;
+        }
+        body.theme-light #btnColabMobile_servicos.bg-slate-100 {
+            background-color: #0f172a !important;
+            color: #ffffff !important;
+        }
+        body.theme-light [id^="btnType_"].border-slate-200 {
+            border-color: #0f172a !important;
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+        }
+        body.theme-light [id^="tabBtn_"].border-slate-200 {
+            border-color: #0f172a !important;
+            color: #0f172a !important;
+        }
+
         /* INPUTS E FORMULÁRIOS */
         body.theme-light input,
         body.theme-light select,
@@ -545,16 +583,16 @@
 
     </style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-orange-500 selection:text-white pb-safe">
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-slate-700 selection:text-white pb-safe">
 
     <!-- BARRA SUPERIOR / HEADER COM LOGO OFICIAL E BOTÃO DO TEMA BRANCO -->
     <header class="bg-b2dark/95 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
         <div class="max-w-md md:max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
             <div class="flex items-center space-x-3 cursor-pointer" onclick="voltarParaMeuPonto()">
-                <img src="/logo_b2_lb.jpg" alt="B2 & LB Blocos" class="w-10 h-10 rounded-full border-2 border-orange-500 shadow-md shadow-orange-500/20 object-cover">
+                <img src="/logo_icone.png" alt="B2 Energia Solar" class="w-9 h-9 rounded-xl border border-slate-700/80 p-0.5 bg-slate-800/80 object-contain shadow-sm">
                 <div>
                     <span class="font-outfit font-black text-base tracking-tight text-white flex items-center gap-1">
-                        B2 <span class="text-orange-500">PONTO</span>
+                        B2 <span class="text-slate-300 font-extrabold tracking-tight">PONTO</span>
                     </span>
                     <span class="text-[9px] text-slate-400 font-semibold block tracking-wider uppercase">B2 Solar & LB Blocos</span>
                 </div>
@@ -562,7 +600,7 @@
 
             <div class="flex items-center space-x-2">
                 <!-- BOTÃO DE TEMA BRANCO / CLARO (SOL/LUA) -->
-                <button id="btnThemeToggle" onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-800 border border-slate-700 text-amber-400 hover:text-amber-300 transition shadow-sm" title="Alternar entre Fundo Branco e Escuro">
+                <button id="btnThemeToggle" onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition shadow-sm" title="Alternar entre Fundo Branco e Escuro">
                     <i id="themeIcon" data-lucide="sun" class="w-4 h-4"></i>
                 </button>
 
@@ -570,11 +608,11 @@
                 <div id="userHeaderInfo" class="hidden flex items-center space-x-2 bg-slate-800/90 border border-slate-700 px-2.5 py-1 rounded-xl text-xs">
                     <div class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
                     <span id="userNameHeader" class="font-semibold text-slate-200 text-xs truncate max-w-[120px]">Gabriel</span>
-                    <span id="userRoleBadge" class="bg-orange-500/20 text-orange-400 font-bold px-1.5 py-0.5 rounded text-[9px]">RH Master</span>
+                    <span id="userRoleBadge" class="bg-slate-700 text-slate-300 border border-slate-600 font-bold px-1.5 py-0.5 rounded text-[9px]">RH Master</span>
                 </div>
 
                 <!-- Botão de Alternar Modo (Meu Ponto / Gestão RH) -->
-                <button id="btnToggleMode" onclick="toggleViewMode()" class="hidden bg-slate-800 hover:bg-slate-700 text-orange-400 border border-orange-500/30 px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-sm">
+                <button id="btnToggleMode" onclick="toggleViewMode()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-sm">
                     <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
                     <span id="txtToggleMode">Painel RH</span>
                 </button>
@@ -588,7 +626,7 @@
     </header>
 
     <!-- BANNER DE INSTALAR O APP (COM BOTÃO 'X' PARA FECHAR) -->
-    <div id="pwaBannerTop" class="hidden bg-gradient-to-r from-orange-600 to-amber-600 text-white px-4 py-2.5 text-xs shadow-lg transition duration-200 sticky top-16 z-30">
+    <div id="pwaBannerTop" class="hidden bg-slate-800 border-b border-slate-700 text-white px-4 py-2.5 text-xs shadow-md transition duration-200 sticky top-16 z-30">
         <div class="max-w-md md:max-w-5xl mx-auto flex items-center justify-between gap-3">
             <div class="flex items-center space-x-2.5 min-w-0">
                 <div class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
@@ -601,7 +639,7 @@
             </div>
 
             <div class="flex items-center space-x-2 shrink-0">
-                <button onclick="acionarInstalacaoApp()" class="bg-white text-orange-600 font-black px-3 py-1 rounded-lg text-xs shadow hover:bg-orange-50 active:scale-95 transition">
+                <button onclick="acionarInstalacaoApp()" class="bg-slate-100 hover:bg-white text-slate-900 font-bold px-3 py-1 rounded-lg text-xs shadow active:scale-95 transition">
                     Instalar
                 </button>
                 <button onclick="fecharBannerPwa()" class="text-white/80 hover:text-white p-1 rounded-md" title="Fechar aviso">
@@ -619,14 +657,14 @@
             <div class="bg-slate-800/90 rounded-3xl border border-slate-700/80 p-6 sm:p-8 shadow-2xl backdrop-blur-sm">
                 <div class="text-center mb-6">
                     <div class="inline-block relative mb-3">
-                        <img src="/logo_b2_lb.jpg" alt="Logo Oficial" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-orange-500 shadow-xl shadow-orange-500/25 mx-auto object-cover">
+                        <img src="/logo_vertical.png" alt="B2 Energia Solar" class="max-h-24 sm:max-h-28 w-auto mx-auto object-contain drop-shadow-sm">
                     </div>
                     <h2 class="text-xl sm:text-2xl font-outfit font-black text-white">PONTO ELETRÔNICO</h2>
                     <p class="text-xs text-slate-400 mt-1 font-medium">B2 Energia Solar & LB Blocos Leves</p>
                 </div>
 
                 <!-- Dica de Primeiro Acesso -->
-                <div class="mb-5 p-3.5 bg-orange-950/40 border border-orange-500/30 rounded-2xl flex items-start gap-2.5 text-xs text-orange-200">
+                <div class="mb-5 p-3.5 bg-slate-900/80 border border-slate-700/80 rounded-2xl flex items-start gap-2.5 text-xs text-slate-300">
                     <i data-lucide="key" class="w-4 h-4 text-orange-400 shrink-0 mt-0.5"></i>
                     <div>
                         <strong class="font-bold text-orange-300 block">Primeiro Acesso:</strong>
@@ -641,7 +679,7 @@
                             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                                 <i data-lucide="user" class="w-4 h-4"></i>
                             </span>
-                            <input type="text" id="loginCpf" placeholder="000.000.000-00" required inputmode="numeric" class="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 transition">
+                            <input type="text" id="loginCpf" placeholder="000.000.000-00" required inputmode="numeric" class="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400 transition">
                         </div>
                     </div>
 
@@ -651,11 +689,11 @@
                             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                                 <i data-lucide="lock" class="w-4 h-4"></i>
                             </span>
-                            <input type="password" id="loginSenha" placeholder="Digite sua senha ou CPF" required class="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 transition">
+                            <input type="password" id="loginSenha" placeholder="Digite sua senha ou CPF" required class="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400 transition">
                         </div>
                     </div>
 
-                    <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-slate-950 font-outfit font-black rounded-xl shadow-lg shadow-orange-500/20 text-sm tracking-wider uppercase transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+                    <button type="submit" class="w-full py-3.5 bg-slate-100 hover:bg-white text-slate-950 font-outfit font-black rounded-xl shadow-md text-sm tracking-wider uppercase transition transform active:scale-[0.98] border border-slate-300 flex items-center justify-center gap-2">
                         <span>ENTRAR NO PONTO</span>
                         <i data-lucide="arrow-right" class="w-4 h-4"></i>
                     </button>
@@ -671,7 +709,7 @@
         <section id="viewMeuPonto" class="hidden max-w-5xl mx-auto space-y-4">
             <!-- SELETOR MOBILE ENTRE BATER PONTO E OPÇÕES (DO LADO) -->
             <div class="lg:hidden flex bg-slate-800/90 p-1 rounded-2xl border border-slate-700 text-xs font-bold">
-                <button type="button" onclick="switchMobileColabView('ponto')" id="btnColabMobile_ponto" class="flex-1 py-2 rounded-xl bg-orange-500 text-slate-950 font-black flex items-center justify-center gap-1.5 transition shadow-sm">
+                <button type="button" onclick="switchMobileColabView('ponto')" id="btnColabMobile_ponto" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-950 font-black flex items-center justify-center gap-1.5 transition shadow-sm">
                     <i data-lucide="clock" class="w-3.5 h-3.5"></i>
                     <span>Bater Ponto</span>
                 </button>
@@ -688,11 +726,11 @@
             
             <!-- CARD DO RELÓGIO PRINCIPAL -->
             <div id="cardRelogioPrincipal" class="bg-gradient-to-b from-slate-800 to-slate-900 rounded-3xl p-6 text-white border border-slate-700/80 shadow-xl text-center relative overflow-hidden">
-                <div class="absolute -right-8 -top-8 w-32 h-32 bg-orange-500/10 rounded-full blur-xl pointer-events-none"></div>
+                <div class="absolute -right-8 -top-8 w-32 h-32 bg-slate-700/10 rounded-full blur-xl pointer-events-none"></div>
 
                 <div class="flex items-center justify-center gap-2 mb-2">
-                    <img src="/logo_b2_lb.jpg" class="w-6 h-6 rounded-full border border-orange-400 object-cover">
-                    <span id="colabGreeting" class="text-xs font-bold text-orange-400 uppercase tracking-wider">Gabriel Vinicius</span>
+                    <img src="/logo_icone.png" class="w-5 h-5 rounded-md object-contain">
+                    <span id="colabGreeting" class="text-xs font-bold text-slate-300 uppercase tracking-wider">Gabriel Vinicius</span>
                 </div>
 
                 <div id="liveClock" class="font-outfit font-black text-5xl sm:text-6xl tracking-tight text-white my-1 tabular-nums drop-shadow-sm">
@@ -712,7 +750,7 @@
             <!-- CARD DE LOCALIZAÇÃO GPS OBRIGATÓRIA -->
             <div class="bg-slate-800/80 rounded-2xl p-4 border border-slate-700 flex items-center justify-between">
                 <div class="flex items-center space-x-3 min-w-0">
-                    <div id="gpsIconBox" class="w-10 h-10 rounded-xl bg-orange-950/50 border border-orange-500/40 text-orange-400 flex items-center justify-center shrink-0">
+                    <div id="gpsIconBox" class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 flex items-center justify-center shrink-0">
                         <i data-lucide="map-pin" class="w-5 h-5"></i>
                     </div>
                     <div class="min-w-0 truncate">
@@ -720,7 +758,7 @@
                         <div id="gpsStatusTxt" class="text-xs font-bold text-slate-200 truncate">Detectando satélites...</div>
                     </div>
                 </div>
-                <button onclick="requestGps()" class="text-xs font-bold text-orange-400 bg-orange-500/10 hover:bg-orange-500/20 border border-orange-500/30 px-3 py-1.5 rounded-xl transition shrink-0 flex items-center gap-1">
+                <button onclick="requestGps()" class="text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-xl transition shrink-0 flex items-center gap-1">
                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                     <span>Atualizar</span>
                 </button>
@@ -751,10 +789,10 @@
             </div>
 
             <!-- CARD HORAS EXTRAS & BANCO DE HORAS DO COLABORADOR -->
-            <div class="bg-gradient-to-r from-slate-900 to-slate-800 rounded-3xl p-5 border border-orange-500/30 shadow-md space-y-3.5">
+            <div class="bg-gradient-to-r from-slate-900 to-slate-800 rounded-3xl p-5 border border-slate-700/80 shadow-md space-y-3.5">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
-                        <div class="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center font-bold">
+                        <div class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center font-bold">
                             <i data-lucide="calculator" class="w-4 h-4"></i>
                         </div>
                         <div>
@@ -762,7 +800,7 @@
                             <p class="text-[10px] text-slate-400">Cálculo automático baseado na sua folha de ponto</p>
                         </div>
                     </div>
-                    <span id="badgeCompetenciaExtrato" class="text-[10px] font-bold bg-slate-950 border border-slate-700 text-orange-400 px-2.5 py-1 rounded-lg">Novembro/2026</span>
+                    <span id="badgeCompetenciaExtrato" class="text-[10px] font-bold bg-slate-950 border border-slate-700 text-slate-300 px-2.5 py-1 rounded-lg">Novembro/2026</span>
                 </div>
 
                 <!-- 3 Mini Cards com Métricas -->
@@ -785,7 +823,7 @@
                 </div>
 
                 <!-- Botão para Abrir Extrato Detalhado Dia a Dia -->
-                <button type="button" onclick="abrirModalExtratoHorasColaborador()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-orange-400 hover:text-white border border-orange-500/30 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-95 shadow-sm">
+                <button type="button" onclick="abrirModalExtratoHorasColaborador()" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-95 shadow-sm">
                     <i data-lucide="calendar-days" class="w-4 h-4"></i>
                     <span>Ver Extrato Dia a Dia & Detalhes de Horas Extras</span>
                 </button>
@@ -855,7 +893,7 @@
                 </div>
 
                 <!-- BOTÃO PRINCIPAL DE BATER PONTO -->
-                <button id="btnRegistrarPonto" onclick="baterPonto()" class="w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-orange-500 via-amber-500 to-orange-500 hover:from-orange-600 hover:to-amber-600 text-slate-950 font-outfit font-black text-base sm:text-lg tracking-wider uppercase shadow-lg shadow-orange-500/25 transition transform active:scale-[0.98] flex items-center justify-center gap-2.5">
+                <button id="btnRegistrarPonto" onclick="baterPonto()" class="w-full py-4 sm:py-5 rounded-2xl bg-slate-100 hover:bg-white text-slate-950 font-outfit font-black text-base sm:text-lg tracking-wider uppercase shadow-lg shadow-slate-950/30 transition transform active:scale-[0.98] flex items-center justify-center gap-2.5 border border-slate-300">
                     <i data-lucide="fingerprint" class="w-6 h-6"></i>
                     <span id="btnPontoText">CONFIRMAR PONTO COM GPS 📍</span>
                 </button>
@@ -865,7 +903,7 @@
             <div class="bg-slate-800/90 rounded-3xl p-5 border border-slate-700/80 shadow-sm space-y-3">
                 <div class="flex items-center justify-between">
                     <h3 class="font-outfit font-bold text-sm text-slate-200 flex items-center gap-1.5">
-                        <i data-lucide="history" class="w-4 h-4 text-orange-400"></i>
+                        <i data-lucide="history" class="w-4 h-4 text-slate-400"></i>
                         <span>Batidas Registradas Hoje</span>
                     </h3>
                     <span id="badgeQtdHoje" class="text-[10px] font-bold bg-slate-700 text-slate-300 px-2 py-0.5 rounded-full">0 registros</span>
@@ -925,13 +963,13 @@
 
                             <!-- 3. Meus Holerites -->
                             <!-- Folhas de Ponto do Colaborador -->
-                            <button onclick="abrirModalDocumentos('folhas')" class="bg-slate-900 hover:bg-slate-800/90 p-3.5 rounded-2xl border border-orange-500/40 text-left transition flex flex-col justify-between group active:scale-95 shadow-sm">
+                            <button onclick="abrirModalDocumentos('folhas')" class="bg-slate-900 hover:bg-slate-800/90 p-3.5 rounded-2xl border border-slate-700 text-left transition flex flex-col justify-between group active:scale-95 shadow-sm hover:border-slate-600">
                                 <div class="w-8 h-8 rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-400 flex items-center justify-center mb-2 group-hover:scale-105 transition">
                                     <i data-lucide="file-check-2" class="w-4 h-4"></i>
                                 </div>
                                 <div>
                                     <span class="font-bold text-xs text-white block">Folhas de Ponto</span>
-                                    <span class="text-[10px] text-orange-400 font-bold">Ver & Assinar</span>
+                                    <span class="text-[10px] text-slate-300 font-bold">Ver & Assinar</span>
                                 </div>
                             </button>
 
@@ -1018,7 +1056,7 @@
                 <div>
                     <h1 class="text-xl sm:text-2xl font-outfit font-black text-white flex items-center gap-2">
                         <span>Painel de Gestão & RH Master</span>
-                        <span class="text-xs bg-orange-500/20 text-orange-400 px-2 py-0.5 rounded-full font-bold">Admin Gabriel</span>
+                        <span class="text-xs bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded-full font-bold">Admin Gabriel</span>
                     </h1>
                     <p class="text-xs text-slate-400">Edição total de colaboradores, controle de jornada e ajuste de ponto — B2 Solar & LB Blocos</p>
                 </div>
@@ -1031,7 +1069,7 @@
                         <i data-lucide="file-text" class="w-4 h-4"></i>
                         <span>Folha de Ponto (PDF)</span>
                     </button>
-                    <button onclick="abrirModalAnexarRh()"  class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-orange-400 font-bold px-3 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
+                    <button onclick="abrirModalAnexarRh()"  class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold px-3 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
                         <i data-lucide="paperclip" class="w-4 h-4"></i>
                         <span>Anexar Documento</span>
                     </button>
@@ -1060,7 +1098,7 @@
 
             <!-- Abas do RH -->
             <div class="flex border-b border-slate-800 space-x-4 text-xs font-bold overflow-x-auto no-scrollbar">
-                <button onclick="switchRhTab('diario')" id="tabBtn_diario" class="pb-2.5 border-b-2 border-orange-500 text-orange-400 flex items-center gap-1.5 shrink-0">
+                <button onclick="switchRhTab('diario')" id="tabBtn_diario" class="pb-2.5 border-b-2 border-slate-200 text-white font-bold flex items-center gap-1.5 shrink-0">
                     <i data-lucide="calendar" class="w-4 h-4"></i>
                     <span>Controle Diário (Editar Pontos)</span>
                 </button>
@@ -1213,13 +1251,13 @@
                     <div class="flex flex-wrap items-center gap-2.5">
                         <div>
                             <label class="block text-[10px] font-bold text-slate-400 mb-1">Filtrar Colaborador</label>
-                            <select id="filtroFolhasRhColab" onchange="carregarFolhasPontoRh()" class="bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl text-xs font-bold text-white focus:ring-2 focus:ring-orange-500">
+                            <select id="filtroFolhasRhColab" onchange="carregarFolhasPontoRh()" class="bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl text-xs font-bold text-white focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
                                 <option value="">Todos os Colaboradores</option>
                             </select>
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold text-slate-400 mb-1">Competência (Mês/Ano)</label>
-                            <input type="month" id="filtroFolhasRhMes" onchange="carregarFolhasPontoRh()" value="2026-11" class="bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl text-xs font-bold text-white focus:ring-2 focus:ring-orange-500">
+                            <input type="month" id="filtroFolhasRhMes" onchange="carregarFolhasPontoRh()" value="2026-11" class="bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl text-xs font-bold text-white focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
                         </div>
                         <div class="pt-4">
                             <button onclick="carregarFolhasPontoRh()" class="p-2 bg-slate-700 hover:bg-slate-600 rounded-xl text-slate-300 hover:text-white transition" title="Recarregar lista">
@@ -1290,17 +1328,17 @@
             <form onsubmit="handleSalvarAtualizacaoCadastral(event)" class="space-y-3.5 text-xs">
                 <div>
                     <label class="block font-bold text-slate-300 mb-1">Data de Nascimento</label>
-                    <input type="date" id="cadNascimento" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    <input type="date" id="cadNascimento" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
                 </div>
 
                 <div>
                     <label class="block font-bold text-slate-300 mb-1">Telefone / WhatsApp</label>
-                    <input type="tel" id="cadTelefone" placeholder="(27) 99999-9999" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    <input type="tel" id="cadTelefone" placeholder="(27) 99999-9999" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
                 </div>
 
                 <div>
                     <label class="block font-bold text-slate-300 mb-1">E-mail Pessoal ou Corporativo</label>
-                    <input type="email" id="cadEmail" placeholder="seuemail@exemplo.com" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    <input type="email" id="cadEmail" placeholder="seuemail@exemplo.com" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
                 </div>
 
                 <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 text-slate-950 font-outfit font-black rounded-xl text-xs uppercase tracking-wider shadow-lg shadow-orange-500/20 transition">
@@ -1487,12 +1525,12 @@
             <form onsubmit="handleSalvarNovaSenha(event)" class="space-y-3.5 text-xs">
                 <div>
                     <label class="block font-bold text-slate-300 mb-1">Nova Senha Pessoal</label>
-                    <input type="password" id="novaSenha1" placeholder="Mínimo 4 caracteres" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    <input type="password" id="novaSenha1" placeholder="Mínimo 4 caracteres" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
                 </div>
 
                 <div>
                     <label class="block font-bold text-slate-300 mb-1">Confirme a Nova Senha</label>
-                    <input type="password" id="novaSenha2" placeholder="Repita a senha" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    <input type="password" id="novaSenha2" placeholder="Repita a senha" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
                 </div>
 
                 <button type="submit" class="w-full py-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 text-slate-950 font-outfit font-black rounded-xl text-xs uppercase tracking-wider shadow-lg shadow-orange-500/20 transition">
@@ -1525,7 +1563,7 @@
             <form onsubmit="handleEnviarSolicitacaoInclusao(event)" class="space-y-3 text-xs">
                 <div>
                     <label class="block font-bold text-slate-300 mb-1">Motivo / Justificativa</label>
-                    <textarea id="motivoInclusao" rows="3" placeholder="Ex: Trânsito intenso / Atendimento a cliente / Problema de sinal no aparelho" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs focus:ring-2 focus:ring-orange-500 outline-none"></textarea>
+                    <textarea id="motivoInclusao" rows="3" placeholder="Ex: Trânsito intenso / Atendimento a cliente / Problema de sinal no aparelho" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"></textarea>
                 </div>
                 <button type="submit" class="w-full py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs uppercase tracking-wider shadow">
                     Confirmar Envio com Horário Exato
@@ -1666,7 +1704,7 @@
             <form id="formAnexarFolhaPonto" onsubmit="handleSalvarFolhaPonto(event)" class="space-y-4 text-xs overflow-y-auto pr-1">
                 <div>
                     <label class="block font-bold text-slate-300 mb-1">Colaborador <span class="text-rose-400">*</span></label>
-                    <select id="modalFolhaColabId" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    <select id="modalFolhaColabId" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
                         <option value="">Selecione o colaborador...</option>
                     </select>
                 </div>
@@ -1674,7 +1712,7 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-slate-300 mb-1">Mês de Competência <span class="text-rose-400">*</span></label>
-                        <select id="modalFolhaMes" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        <select id="modalFolhaMes" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
                             <option value="1">01 - Janeiro</option>
                             <option value="2">02 - Fevereiro</option>
                             <option value="3">03 - Março</option>
@@ -1691,13 +1729,13 @@
                     </div>
                     <div>
                         <label class="block font-bold text-slate-300 mb-1">Ano <span class="text-rose-400">*</span></label>
-                        <input type="number" id="modalFolhaAno" value="2026" required min="2020" max="2035" class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        <input type="number" id="modalFolhaAno" value="2026" required min="2020" max="2035" class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
                     </div>
                 </div>
 
                 <div>
                     <label class="block font-bold text-slate-300 mb-1">Tipo de Folha</label>
-                    <select id="modalFolhaTipo" class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    <select id="modalFolhaTipo" class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-slate-400 focus:border-slate-400">
                         <option value="Folha de Ponto Oficial (REP-P Portaria MTE 671)">Folha de Ponto Oficial (REP-P Portaria MTE 671)</option>
                         <option value="Folha de Ponto Assinada pelo Colaborador">Folha de Ponto Assinada pelo Colaborador</option>
                         <option value="Folha Regularizada / Ajuste Manual">Folha Regularizada / Ajuste Manual</option>
@@ -2233,13 +2271,13 @@
 
             if (tab === 'servicos') {
                 btnPonto.className = 'flex-1 py-2 rounded-xl text-slate-400 hover:text-white flex items-center justify-center gap-1.5 transition';
-                btnServicos.className = 'flex-1 py-2 rounded-xl bg-orange-500 text-slate-950 font-black flex items-center justify-center gap-1.5 transition shadow-sm';
+                btnServicos.className = 'flex-1 py-2 rounded-xl bg-slate-100 text-slate-950 font-black flex items-center justify-center gap-1.5 transition shadow-sm';
 
                 colPonto.classList.add('hidden');
                 colServicos.classList.remove('hidden');
                 colServicos.classList.add('block');
             } else {
-                btnPonto.className = 'flex-1 py-2 rounded-xl bg-orange-500 text-slate-950 font-black flex items-center justify-center gap-1.5 transition shadow-sm';
+                btnPonto.className = 'flex-1 py-2 rounded-xl bg-slate-100 text-slate-950 font-black flex items-center justify-center gap-1.5 transition shadow-sm';
                 btnServicos.className = 'flex-1 py-2 rounded-xl text-slate-400 hover:text-white flex items-center justify-center gap-1.5 transition';
 
                 colPonto.classList.remove('hidden');
@@ -2374,7 +2412,7 @@
                             </div>
                             <div class="text-right">
                                 <span class="font-outfit font-black text-white text-sm block">${p.horario}</span>
-                                <button onclick="verComprovante('${p.id}')" class="text-[9px] text-orange-400 font-bold hover:underline">Comprovante</button>
+                                <button onclick="verComprovante('${p.id}')" class="text-[9px] text-slate-300 font-bold hover:underline hover:text-white">Comprovante</button>
                             </div>
                         </div>
                     `).join('');
@@ -2908,7 +2946,7 @@
                 document.getElementById(`tabBtn_${t}`).className = 'pb-2.5 border-b-2 border-transparent text-slate-400 flex items-center gap-1.5 shrink-0';
             });
             document.getElementById(`rhTab_${tab}`).classList.remove('hidden');
-            document.getElementById(`tabBtn_${tab}`).className = 'pb-2.5 border-b-2 border-orange-500 text-orange-400 flex items-center gap-1.5 shrink-0';
+            document.getElementById(`tabBtn_${tab}`).className = 'pb-2.5 border-b-2 border-slate-200 text-white font-bold flex items-center gap-1.5 shrink-0';
 
             if (tab === 'diario') carregarPontosDiarios();
             if (tab === 'colaboradores') carregarColaboradoresGestao();
@@ -3856,7 +3894,7 @@
                 <!-- Cabeçalho do Documento -->
                 <div class="flex items-center justify-between border-b-2 border-slate-900 pb-3 mb-4">
                     <div class="flex items-center gap-3">
-                        <img src="/logo_b2_lb.jpg" class="w-12 h-12 rounded-full border border-orange-500 object-cover">
+                        <img src="/logo_icone.png" class="h-10 w-auto object-contain">
                         <div>
                             <h2 class="font-outfit font-black text-base text-slate-900 tracking-tight" id="folhaEmpresaNome">B2 ENERGIA SOLAR & LB BLOCOS</h2>
                             <p class="text-[10px] text-slate-600">CNPJ: 45.123.890/0001-99 · Controle Oficial de Ponto Eletrônico (Portaria 671/MTP)</p>
@@ -3865,7 +3903,7 @@
                     </div>
                     <div class="text-right">
                         <span class="inline-block bg-slate-900 text-white font-black text-xs px-3 py-1 rounded-lg">ESPELHO DE PONTO</span>
-                        <p class="text-xs font-bold text-orange-600 mt-1" id="folhaMesAnoRef">NOVEMBRO / 2026</p>
+                        <p class="text-xs font-bold text-slate-700 mt-1" id="folhaMesAnoRef">NOVEMBRO / 2026</p>
                     </div>
                 </div>
 
