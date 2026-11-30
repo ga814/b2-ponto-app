@@ -696,6 +696,17 @@
                             </button>
 
                             <!-- 3. Meus Holerites -->
+                            <!-- Folhas de Ponto do Colaborador -->
+                            <button onclick="abrirModalDocumentos('folhas')" class="bg-slate-900 hover:bg-slate-800/90 p-3.5 rounded-2xl border border-orange-500/40 text-left transition flex flex-col justify-between group active:scale-95 shadow-sm">
+                                <div class="w-8 h-8 rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-400 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+                                    <i data-lucide="file-check-2" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <span class="font-bold text-xs text-white block">Folhas de Ponto</span>
+                                    <span class="text-[10px] text-orange-400 font-bold">Ver & Assinar</span>
+                                </div>
+                            </button>
+
                             <button onclick="abrirModalDocumentos('holerites')" class="bg-slate-900 hover:bg-slate-800/90 p-3.5 rounded-2xl border border-slate-700/80 text-left transition flex flex-col justify-between group active:scale-95 shadow-sm">
                                 <div class="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mb-2 group-hover:scale-105 transition">
                                     <i data-lucide="receipt" class="w-4 h-4"></i>
@@ -837,6 +848,10 @@
                     <i data-lucide="file-text" class="w-4 h-4"></i>
                     <span>Espelho de Ponto</span>
                 </button>
+                <button onclick="switchRhTab('folhas')" id="tabBtn_folhas" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="file-check-2" class="w-4 h-4 text-orange-400"></i>
+                    <span>Folhas de Ponto (Anexar & Gerenciar)</span>
+                </button>
             </div>
 
             <!-- 1. Tabela Diária COM BOTÃO PARA GABRIEL EDITAR O PONTO -->
@@ -961,6 +976,70 @@
                         </thead>
                         <tbody id="espelhoTabelaBody"></tbody>
                     </table>
+                </div>
+            </div>
+            <!-- 5. Gestão de Folhas de Ponto (Anexar, Listar e Baixar PDFs) -->
+            <div id="rhTab_folhas" class="hidden space-y-4">
+                <!-- Top bar / Controles -->
+                <div class="bg-slate-800 p-4 rounded-2xl border border-slate-700 flex flex-wrap items-center justify-between gap-3 shadow">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1">Filtrar Colaborador</label>
+                            <select id="filtroFolhasRhColab" onchange="carregarFolhasPontoRh()" class="bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl text-xs font-bold text-white focus:ring-2 focus:ring-orange-500">
+                                <option value="">Todos os Colaboradores</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 mb-1">Competência (Mês/Ano)</label>
+                            <input type="month" id="filtroFolhasRhMes" onchange="carregarFolhasPontoRh()" value="2026-11" class="bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl text-xs font-bold text-white focus:ring-2 focus:ring-orange-500">
+                        </div>
+                        <div class="pt-4">
+                            <button onclick="carregarFolhasPontoRh()" class="p-2 bg-slate-700 hover:bg-slate-600 rounded-xl text-slate-300 hover:text-white transition" title="Recarregar lista">
+                                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button onclick="abrirModalAnexarFolhaPonto()" class="bg-orange-500 hover:bg-orange-600 text-slate-950 font-black px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 shadow-lg shadow-orange-500/20 transition active:scale-95">
+                        <i data-lucide="file-plus" class="w-4 h-4"></i>
+                        <span>+ Anexar Nova Folha de Ponto</span>
+                    </button>
+                </div>
+
+                <!-- Lista / Tabela de Folhas de Ponto -->
+                <div class="bg-slate-800 rounded-2xl border border-slate-700 overflow-hidden shadow">
+                    <div class="p-4 border-b border-slate-700/80 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center font-bold">
+                                <i data-lucide="file-check-2" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-outfit font-bold text-sm text-white">Folhas de Ponto Mensais (REP-P / Portaria MTE 671)</h3>
+                                <p class="text-[10px] text-slate-400">Arquivos anexados disponíveis para o colaborador e o RH</p>
+                            </div>
+                        </div>
+                        <span id="badgeTotalFolhasRh" class="text-xs bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300 font-bold">0 folhas</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-900/60 text-slate-400 uppercase text-[10px] font-bold border-b border-slate-700">
+                                <tr>
+                                    <th class="p-3.5">Colaborador</th>
+                                    <th class="p-3.5 text-center">Competência</th>
+                                    <th class="p-3.5">Tipo / Título</th>
+                                    <th class="p-3.5">Arquivo Anexado</th>
+                                    <th class="p-3.5 text-center">Data Envio</th>
+                                    <th class="p-3.5 text-center">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelaFolhasRhBody" class="divide-y divide-slate-700/60">
+                                <tr>
+                                    <td colspan="6" class="p-6 text-center text-slate-400">Carregando folhas de ponto...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </section>
@@ -1336,6 +1415,94 @@
     </div>
 
     <!-- MODAL 8: DOCUMENTOS (HOLERITES, CERTIFICADOS, CONTRATOS) -->
+    <!-- ======================================================== -->
+    <!-- MODAL RH: ANEXAR NOVA FOLHA DE PONTO                     -->
+    <!-- ======================================================== -->
+    <div id="modalAnexarFolhaPonto" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 text-white rounded-3xl max-w-lg w-full p-6 border border-slate-700 space-y-4 max-h-[90vh] flex flex-col shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-9 h-9 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center font-bold">
+                        <i data-lucide="file-up" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-outfit font-bold text-base text-white">Anexar Folha de Ponto</h3>
+                        <p class="text-[10px] text-slate-400">Envie a folha de ponto oficial em PDF para o colaborador</p>
+                    </div>
+                </div>
+                <button onclick="fecharModalAnexarFolhaPonto()" class="text-slate-400 hover:text-white transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="formAnexarFolhaPonto" onsubmit="handleSalvarFolhaPonto(event)" class="space-y-4 text-xs overflow-y-auto pr-1">
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Colaborador <span class="text-rose-400">*</span></label>
+                    <select id="modalFolhaColabId" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        <option value="">Selecione o colaborador...</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Mês de Competência <span class="text-rose-400">*</span></label>
+                        <select id="modalFolhaMes" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-500">
+                            <option value="1">01 - Janeiro</option>
+                            <option value="2">02 - Fevereiro</option>
+                            <option value="3">03 - Março</option>
+                            <option value="4">04 - Abril</option>
+                            <option value="5">05 - Maio</option>
+                            <option value="6">06 - Junho</option>
+                            <option value="7">07 - Julho</option>
+                            <option value="8">08 - Agosto</option>
+                            <option value="9">09 - Setembro</option>
+                            <option value="10">10 - Outubro</option>
+                            <option value="11" selected>11 - Novembro</option>
+                            <option value="12">12 - Dezembro</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-300 mb-1">Ano <span class="text-rose-400">*</span></label>
+                        <input type="number" id="modalFolhaAno" value="2026" required min="2020" max="2035" class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Tipo de Folha</label>
+                    <select id="modalFolhaTipo" class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-500">
+                        <option value="Folha de Ponto Oficial (REP-P Portaria MTE 671)">Folha de Ponto Oficial (REP-P Portaria MTE 671)</option>
+                        <option value="Folha de Ponto Assinada pelo Colaborador">Folha de Ponto Assinada pelo Colaborador</option>
+                        <option value="Folha Regularizada / Ajuste Manual">Folha Regularizada / Ajuste Manual</option>
+                        <option value="Espelho de Ponto Individual">Espelho de Ponto Individual</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Arquivo da Folha (PDF ou Imagem) <span class="text-rose-400">*</span></label>
+                    <div class="border-2 border-dashed border-slate-700 hover:border-orange-500 rounded-2xl p-4 text-center cursor-pointer bg-slate-900/50 transition" onclick="document.getElementById('modalFolhaFileInput').click()">
+                        <i data-lucide="upload-cloud" class="w-8 h-8 text-orange-400 mx-auto mb-2"></i>
+                        <span id="modalFolhaFileLabel" class="block text-xs font-bold text-white">Clique para selecionar o PDF da Folha</span>
+                        <span class="block text-[10px] text-slate-400 mt-1">Formatos aceitos: PDF, PNG, JPG (Até 15MB)</span>
+                    </div>
+                    <input type="file" id="modalFolhaFileInput" accept=".pdf,image/*" required onchange="handleFolhaFileSelected(this)" class="hidden">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-300 mb-1">Observações Internas (Opcional)</label>
+                    <textarea id="modalFolhaObs" rows="2" placeholder="Ex: Regularizada com jornada padrão, sem faltas, Portaria MTE 671/2021" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs placeholder:text-slate-500"></textarea>
+                </div>
+
+                <div class="pt-3 flex gap-2">
+                    <button type="button" onclick="fecharModalAnexarFolhaPonto()" class="w-1/3 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-xl font-bold text-xs transition">Cancelar</button>
+                    <button type="submit" id="btnSalvarFolhaPonto" class="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-slate-950 font-black rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-orange-500/20 transition">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        <span>Salvar & Anexar Folha</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div id="modalDocumentos" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-slate-800 text-white rounded-3xl max-w-sm w-full p-6 border border-slate-700 space-y-4 max-h-[85vh] flex flex-col">
             <div class="flex items-center justify-between border-b border-slate-700 pb-3">
@@ -1349,6 +1516,10 @@
             </div>
 
             <div class="flex border-b border-slate-700 text-xs font-bold space-x-2">
+                <button onclick="switchDocTab('folhas')" id="docTab_folhas" class="pb-2 border-b-2 border-orange-500 text-orange-400 px-2 flex items-center gap-1">
+                    <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i>
+                    <span>Folhas de Ponto</span>
+                </button>
                 <button onclick="switchDocTab('holerites')" id="docTab_holerites" class="pb-2 border-b-2 border-orange-500 text-orange-400 px-2">Holerites</button>
                 <button onclick="switchDocTab('certificados')" id="docTab_certificados" class="pb-2 border-b-2 border-transparent text-slate-400 px-2">Certificados NR</button>
                 <button onclick="switchDocTab('documentos')" id="docTab_documentos" class="pb-2 border-b-2 border-transparent text-slate-400 px-2">Assinados</button>
@@ -2323,8 +2494,20 @@
         }
 
         function switchDocTab(tipo) {
+            if (tipo === 'folhas') {
+                document.getElementById('docModalTitle').innerText = 'Minhas Folhas de Ponto';
+                document.getElementById('docModalIcon').setAttribute('data-lucide', 'file-check-2');
+                ['folhas', 'holerites', 'certificados', 'documentos'].forEach(t => {
+                    const tab = document.getElementById(`docTab_${t}`);
+                    if (tab) {
+                        tab.className = (t === 'folhas') ? 'pb-2 border-b-2 border-orange-500 text-orange-400 px-2 flex items-center gap-1' : 'pb-2 border-b-2 border-transparent text-slate-400 px-2 flex items-center gap-1';
+                    }
+                });
+                carregarFolhasColaboradorView();
+                return;
+            }
             currentDocType = tipo;
-            ['holerites', 'certificados', 'documentos'].forEach(t => {
+            ['folhas', 'holerites', 'certificados', 'documentos'].forEach(t => {
                 const tab = document.getElementById(`docTab_${t}`);
                 if (t === tipo) {
                     tab.className = 'pb-2 border-b-2 border-orange-500 text-orange-400 px-2';
@@ -2466,7 +2649,7 @@
         // ========================================================
         function switchRhTab(tab) {
             activeRhTab = tab;
-            ['diario', 'colaboradores', 'solicitacoes', 'espelho'].forEach(t => {
+            ['diario', 'colaboradores', 'solicitacoes', 'espelho', 'folhas'].forEach(t => {
                 document.getElementById(`rhTab_${t}`).classList.add('hidden');
                 document.getElementById(`tabBtn_${t}`).className = 'pb-2.5 border-b-2 border-transparent text-slate-400 flex items-center gap-1.5 shrink-0';
             });
@@ -2477,6 +2660,7 @@
             if (tab === 'colaboradores') carregarColaboradoresGestao();
             if (tab === 'solicitacoes') carregarSolicitacoesRh();
             if (tab === 'espelho') carregarEspelhoPonto();
+            if (tab === 'folhas') carregarFolhasPontoRh();
             lucide.createIcons();
         }
 
@@ -3099,6 +3283,246 @@
                 if (b) b.classList.remove('hidden');
             }
         });
+
+        // ========================================================
+        // MÓDULO FOLHAS DE PONTO (RH & COLABORADOR)
+        // ========================================================
+        let cacheFolhasRh = [];
+        let folhaBase64Data = null;
+        let folhaFileName = null;
+
+        async function carregarFolhasPontoRh() {
+            try {
+                const colabSelect = document.getElementById('filtroFolhasRhColab');
+                if (colabSelect && colabSelect.options.length <= 1 && window.cacheColaboradores) {
+                    colabSelect.innerHTML = '<option value="">Todos os Colaboradores</option>' + 
+                        window.cacheColaboradores.map(c => `<option value="${c.id}">${c.nome} (${c.empresa || 'B2'})</option>`).join('');
+                }
+
+                const colabId = document.getElementById('filtroFolhasRhColab') ? document.getElementById('filtroFolhasRhColab').value : '';
+                const mesVal = document.getElementById('filtroFolhasRhMes') ? document.getElementById('filtroFolhasRhMes').value : '';
+                
+                let url = '/api/folhas-ponto?';
+                if (colabId) url += `colaborador_id=${encodeURIComponent(colabId)}&`;
+                if (mesVal) {
+                    const [y, m] = mesVal.split('-');
+                    url += `mes=${parseInt(m)}&ano=${parseInt(y)}&`;
+                }
+
+                const res = await fetch(url);
+                const list = await res.json();
+                cacheFolhasRh = list;
+
+                const badge = document.getElementById('badgeTotalFolhasRh');
+                if (badge) badge.innerText = `${list.length} folha${list.length === 1 ? '' : 's'}`;
+
+                const tbody = document.getElementById('tabelaFolhasRhBody');
+                if (!tbody) return;
+
+                if (list.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Nenhuma folha de ponto encontrada com os filtros selecionados.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = list.map(f => `
+                    <tr class="hover:bg-slate-700/30 transition">
+                        <td class="p-3.5">
+                            <div class="flex items-center space-x-2.5">
+                                <div class="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center font-bold text-xs uppercase">
+                                    ${f.colaborador_nome.substring(0, 2)}
+                                </div>
+                                <div>
+                                    <span class="font-bold text-white block text-xs">${f.colaborador_nome}</span>
+                                    <span class="text-[10px] text-orange-400 font-semibold">${f.colaborador_empresa || 'B2 Energia Solar'}</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-3.5 text-center font-mono font-bold text-xs text-white">
+                            <span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700">${f.competencia}</span>
+                        </td>
+                        <td class="p-3.5">
+                            <span class="font-semibold text-slate-200 block text-xs">${f.tipo || 'Folha de Ponto'}</span>
+                            <span class="text-[10px] text-slate-400 block">${f.titulo || ''}</span>
+                        </td>
+                        <td class="p-3.5">
+                            <div class="flex items-center space-x-1.5 text-xs text-slate-300">
+                                <i data-lucide="file-text" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
+                                <span class="truncate max-w-[200px]" title="${f.arquivo_nome}">${f.arquivo_nome}</span>
+                            </div>
+                        </td>
+                        <td class="p-3.5 text-center text-[11px] text-slate-400">
+                            ${f.enviado_em || '-'}<br>
+                            <span class="text-[9px] text-slate-500 font-semibold">${f.enviado_por || 'RH'}</span>
+                        </td>
+                        <td class="p-3.5 text-center">
+                            <div class="flex items-center justify-center gap-1.5">
+                                <a href="${f.arquivo_url}" target="_blank" class="p-2 bg-slate-700/80 hover:bg-slate-600 text-orange-400 font-bold rounded-xl text-xs inline-flex items-center gap-1 shadow-sm transition" title="Visualizar Folha em PDF">
+                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                    <span class="hidden md:inline">Ver PDF</span>
+                                </a>
+                                <a href="${f.arquivo_url}" download="${f.arquivo_nome}" class="p-2 bg-slate-700/80 hover:bg-slate-600 text-slate-200 font-bold rounded-xl text-xs inline-flex items-center gap-1 shadow-sm transition" title="Baixar PDF">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                </a>
+                                <button onclick="excluirFolhaPonto('${f.id}')" class="p-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold rounded-xl text-xs inline-flex items-center gap-1 transition" title="Excluir Folha">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+                if (window.lucide) lucide.createIcons();
+            } catch (err) {
+                console.error('Erro ao carregar folhas RH:', err);
+            }
+        }
+
+        function abrirModalAnexarFolhaPonto() {
+            const select = document.getElementById('modalFolhaColabId');
+            if (select && window.cacheColaboradores) {
+                select.innerHTML = '<option value="">Selecione o colaborador...</option>' + 
+                    window.cacheColaboradores.map(c => `<option value="${c.id}">${c.nome} (${c.empresa || 'B2'})</option>`).join('');
+            }
+            document.getElementById('modalFolhaFileInput').value = '';
+            document.getElementById('modalFolhaFileLabel').innerHTML = 'Clique para selecionar o PDF da Folha';
+            document.getElementById('modalFolhaObs').value = '';
+            folhaBase64Data = null;
+            folhaFileName = null;
+            document.getElementById('modalAnexarFolhaPonto').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function fecharModalAnexarFolhaPonto() {
+            document.getElementById('modalAnexarFolhaPonto').classList.add('hidden');
+        }
+
+        function handleFolhaFileSelected(input) {
+            if (!input.files || input.files.length === 0) return;
+            const file = input.files[0];
+            folhaFileName = file.name;
+            const kb = (file.size / 1024).toFixed(1);
+            document.getElementById('modalFolhaFileLabel').innerHTML = `<span class="text-orange-400 font-bold">📄 ${file.name}</span> (${kb} KB)`;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                folhaBase64Data = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function handleSalvarFolhaPonto(event) {
+            event.preventDefault();
+            const colabId = document.getElementById('modalFolhaColabId').value;
+            const mes = document.getElementById('modalFolhaMes').value;
+            const ano = document.getElementById('modalFolhaAno').value;
+            const tipo = document.getElementById('modalFolhaTipo').value;
+            const obs = document.getElementById('modalFolhaObs').value;
+
+            if (!colabId) return alert('Por favor, selecione o colaborador.');
+            if (!folhaBase64Data) return alert('Por favor, selecione um arquivo de folha de ponto em PDF ou imagem.');
+
+            const btn = document.getElementById('btnSalvarFolhaPonto');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader" class="w-4 h-4 animate-spin"></i><span>Enviando folha...</span>';
+            if (window.lucide) lucide.createIcons();
+
+            try {
+                const res = await fetch('/api/rh/anexar-folha-ponto', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        colaborador_id: colabId,
+                        mes: parseInt(mes),
+                        ano: parseInt(ano),
+                        tipo: tipo,
+                        titulo: obs || `Folha de Ponto - ${String(mes).padStart(2, '0')}/${ano}`,
+                        arquivo_nome: folhaFileName,
+                        arquivo_base64: folhaBase64Data,
+                        enviado_por: (currentUser ? currentUser.nome : 'Gestão RH')
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert(data.mensagem || 'Folha de ponto anexada com sucesso!');
+                    fecharModalAnexarFolhaPonto();
+                    carregarFolhasPontoRh();
+                } else {
+                    alert(data.error || 'Erro ao anexar folha de ponto.');
+                }
+            } catch (err) {
+                console.error('Erro ao enviar folha:', err);
+                alert('Erro de conexão ao enviar folha de ponto.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        async function excluirFolhaPonto(id) {
+            if (!confirm('Deseja realmente remover esta folha de ponto anexada?')) return;
+            try {
+                const res = await fetch(`/api/rh/folha-ponto/${id}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (data.success) {
+                    carregarFolhasPontoRh();
+                } else {
+                    alert(data.error || 'Erro ao excluir folha.');
+                }
+            } catch (err) {
+                console.error('Erro ao excluir folha:', err);
+                alert('Erro de conexão ao excluir folha.');
+            }
+        }
+
+        // Suporte a visualização de Folhas no Modal de Documentos do Colaborador
+        const originalSwitchDocTab = window.switchDocTab;
+        async function carregarFolhasColaboradorView() {
+            const container = document.getElementById('listaDocumentosConteudo');
+            if (!container || !currentUser) return;
+            container.innerHTML = '<p class="text-slate-400 text-center py-6">Carregando suas folhas de ponto...</p>';
+            try {
+                const res = await fetch(`/api/folhas-ponto?colaborador_id=${currentUser.id}`);
+                const folhas = await res.json();
+                if (folhas.length === 0) {
+                    container.innerHTML = `
+                        <div class="text-center py-8 space-y-2">
+                            <div class="w-10 h-10 rounded-2xl bg-slate-800 text-slate-500 mx-auto flex items-center justify-center">
+                                <i data-lucide="file-x" class="w-5 h-5"></i>
+                            </div>
+                            <p class="text-slate-300 font-bold text-xs">Nenhuma folha de ponto disponível ainda</p>
+                            <p class="text-slate-400 text-[10px]">O RH disponibilizará suas folhas aqui para visualização e assinatura.</p>
+                        </div>`;
+                } else {
+                    container.innerHTML = folhas.map(f => `
+                        <div class="p-3.5 bg-slate-900 border border-slate-700/80 rounded-2xl flex items-center justify-between gap-3 shadow-sm hover:border-orange-500/40 transition">
+                            <div class="flex items-center space-x-2.5 min-w-0">
+                                <div class="w-9 h-9 rounded-xl bg-orange-500/10 border border-orange-500/20 text-orange-400 flex items-center justify-center font-bold shrink-0">
+                                    <i data-lucide="file-check-2" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <span class="font-bold text-white block text-xs truncate">${f.competencia} — ${f.tipo || 'Folha de Ponto'}</span>
+                                    <span class="text-[10px] text-slate-400 block truncate">${f.titulo || f.arquivo_nome}</span>
+                                    <span class="text-[9px] text-orange-400/90 font-semibold block mt-0.5">Disponibilizada pelo RH em ${f.enviado_em ? f.enviado_em.split(' ')[0] : 'Novembro/2026'}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <a href="${f.arquivo_url}" target="_blank" class="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-slate-950 font-black rounded-xl text-xs transition flex items-center gap-1 shadow-sm">
+                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                    <span>Ver PDF</span>
+                                </a>
+                                <a href="${f.arquivo_url}" download="${f.arquivo_nome}" class="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs transition" title="Baixar Arquivo">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                </a>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+                if (window.lucide) lucide.createIcons();
+            } catch(e) {
+                console.error(e);
+                container.innerHTML = '<p class="text-rose-400 text-center py-6">Erro ao carregar folhas de ponto.</p>';
+            }
+        }
 
     </script>
 

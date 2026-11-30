@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 const db = require('./database');
 
 const app = express();
@@ -669,6 +670,86 @@ app.post('/api/rh/anexar-documento', (req, res) => {
 
     db.save();
     res.json({ success: true, mensagem: 'Documento anexado com sucesso!' });
+});
+
+// ========================================================
+// 13. MÓDULO FOLHAS DE PONTO (ANEXAR, LISTAR, EXCLUIR)
+// ========================================================
+app.get('/api/folhas-ponto', (req, res) => {
+    const { colaborador_id, mes, ano } = req.query;
+    if (!db.data.folhas_ponto) db.data.folhas_ponto = [];
+
+    let list = db.data.folhas_ponto;
+    if (colaborador_id) {
+        list = list.filter(f => f.colaborador_id === colaborador_id);
+    }
+    if (mes) {
+        list = list.filter(f => String(f.mes) === String(mes));
+    }
+    if (ano) {
+        list = list.filter(f => String(f.ano) === String(ano));
+    }
+    res.json(list);
+});
+
+app.post('/api/rh/anexar-folha-ponto', (req, res) => {
+    const { colaborador_id, mes, ano, tipo, titulo, arquivo_nome, arquivo_base64, enviado_por } = req.body;
+    if (!colaborador_id) return res.status(400).json({ error: 'Colaborador não informado.' });
+    if (!arquivo_base64 && !arquivo_nome) return res.status(400).json({ error: 'Arquivo obrigatório.' });
+
+    const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
+    if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
+
+    if (!db.data.folhas_ponto) db.data.folhas_ponto = [];
+
+    const m = parseInt(mes) || (new Date().getMonth() + 1);
+    const y = parseInt(ano) || new Date().getFullYear();
+    const compStr = `${String(m).padStart(2, '0')}/${y}`;
+
+    let filename = arquivo_nome || `Folha_Ponto_${colab.nome.replace(/\s+/g, '_')}_${m}_${y}.pdf`;
+    filename = filename.replace(/[^a-zA-Z0-9._-]/g, '_');
+
+    const folhasDir = path.join(__dirname, '..', 'public', 'folhas_pdf');
+    if (!fs.existsSync(folhasDir)) fs.mkdirSync(folhasDir, { recursive: true });
+
+    if (arquivo_base64) {
+        const base64Data = arquivo_base64.replace(/^data:([A-Za-z-+\/]+);base64,/, '');
+        const targetFile = path.join(folhasDir, filename);
+        fs.writeFileSync(targetFile, Buffer.from(base64Data, 'base64'));
+    }
+
+    const novaFolha = {
+        id: `folha_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        colaborador_id: colab.id,
+        colaborador_nome: colab.nome,
+        colaborador_empresa: colab.empresa,
+        mes: m,
+        ano: y,
+        competencia: compStr,
+        tipo: tipo || 'Folha de Ponto Oficial',
+        titulo: titulo || `Folha de Ponto - ${compStr}`,
+        arquivo_nome: filename,
+        arquivo_url: `/folhas_pdf/${filename}`,
+        enviado_em: getBrasiliaDateTime().dataBR + ' ' + getBrasiliaDateTime().hora,
+        enviado_por: enviado_por || 'Gestão RH'
+    };
+
+    db.data.folhas_ponto = db.data.folhas_ponto.filter(f => !(f.colaborador_id === colab.id && f.competencia === compStr && f.arquivo_nome === filename));
+    db.data.folhas_ponto.unshift(novaFolha);
+    db.save();
+
+    res.json({ success: true, folha: novaFolha, mensagem: 'Folha de ponto anexada e disponibilizada com sucesso!' });
+});
+
+app.delete('/api/rh/folha-ponto/:id', (req, res) => {
+    const { id } = req.params;
+    if (!db.data.folhas_ponto) db.data.folhas_ponto = [];
+    const idx = db.data.folhas_ponto.findIndex(f => f.id === id);
+    if (idx === -1) return res.status(404).json({ error: 'Folha não encontrada.' });
+
+    const removida = db.data.folhas_ponto.splice(idx, 1)[0];
+    db.save();
+    res.json({ success: true, removida, mensagem: 'Folha de ponto excluída com sucesso!' });
 });
 
 // Espelho de Ponto Consolidado
