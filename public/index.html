@@ -115,6 +115,7 @@
                     badgeSaldo.innerText = 'Saldo Zerado (Em Dia)';
                     badgeSaldo.className = 'text-[9px] text-slate-400 font-bold';
                     document.getElementById('modalExtratoSaldoBanco').className = 'font-outfit font-black text-base text-white block mt-0.5';
+                }
 
                 // Sincronizar também os cards principais da tela
                 const mainTrab = document.getElementById('colabTotalTrabalhado');
@@ -135,8 +136,6 @@
                         mainBadge.innerText = 'Jornada em Dia';
                         mainBadge.className = 'text-[9px] text-slate-400 font-bold block';
                     }
-                }
-
                 }
 
                 // Renderizar dias
@@ -2207,6 +2206,7 @@
 
             showView('viewMeuPonto');
             carregarMeuPontoHoje();
+            carregarResumoBancoHorasCard();
         }
 
         function showView(viewId) {
@@ -2256,6 +2256,7 @@
                 showView('viewMeuPonto');
                 document.getElementById('txtToggleMode').innerText = 'Painel RH';
                 carregarMeuPontoHoje();
+                carregarResumoBancoHorasCard();
             } else {
                 showView('viewGestaoRH');
                 document.getElementById('txtToggleMode').innerText = 'Meu Ponto';
@@ -2356,12 +2357,19 @@
                 } else {
                     const labels = { entrada: '1. Entrada', saida_almoco: '2. Saída Almoço', retorno_almoco: '3. Retorno Almoço', saida_final: '4. Saída Final' };
                     container.innerHTML = pontosHojeCache.map(p => `
-                        <div class="flex items-center justify-between p-3 bg-slate-900 border border-slate-700/80 rounded-2xl">
+                        <div class="flex items-center justify-between p-3 bg-slate-900 border ${(p.manual || p.editado_manual) ? 'border-amber-500/40 bg-amber-950/10' : 'border-slate-700/80'} rounded-2xl">
                             <div class="flex items-center space-x-2.5">
-                                <div class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs">✓</div>
+                                <div class="w-7 h-7 rounded-lg ${(p.manual || p.editado_manual) ? 'bg-amber-500/20 text-amber-400' : 'bg-emerald-500/20 text-emerald-400'} flex items-center justify-center font-bold text-xs">
+                                    ${(p.manual || p.editado_manual) ? '✎' : '✓'}
+                                </div>
                                 <div>
-                                    <span class="text-xs font-bold text-white block">${labels[p.tipo] || p.tipo}</span>
-                                    <span class="text-[10px] text-slate-400">${p.local_nome}</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-bold text-white block">${labels[p.tipo] || p.tipo}</span>
+                                        ${(p.manual || p.editado_manual) ? '<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">Ajuste RH</span>' : ''}
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 block">${p.local_nome || 'B2 Energia Solar'}</span>
+                                    ${p.motivo_manual ? `<span class="text-[10px] text-amber-400 font-medium block mt-0.5">Motivo: ${p.motivo_manual}</span>` : ''}
+                                    ${p.ajustado_em ? `<span class="text-[9px] text-slate-500 block">Ajustado em: ${p.ajustado_em} (${p.ajustado_por || 'RH'})</span>` : ''}
                                 </div>
                             </div>
                             <div class="text-right">
@@ -2373,6 +2381,9 @@
 
                     calcularHorasExtrasHoje(pontosHojeCache);
                 }
+
+                // Disparar carga do card de Banco de Horas e Horas Extras do Colaborador
+                carregarResumoBancoHorasCard();
             } catch(e) {
                 console.error('Erro ao carregar dados de hoje:', e);
             }
