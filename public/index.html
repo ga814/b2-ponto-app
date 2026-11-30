@@ -23,9 +23,10 @@
         let cacheExtratoColaborador = null;
 
         async function carregarResumoBancoHorasCard() {
-            if (!currentUser) return;
+            const user = currentUser || JSON.parse(localStorage.getItem('b2_ponto_user') || 'null');
+            if (!user || !user.id) return;
             try {
-                const res = await fetch(`/api/colaborador/${currentUser.id}/extrato-horas?mes=11&ano=2026`);
+                const res = await fetch(`/api/colaborador/${user.id}/extrato-horas?mes=11&ano=2026`);
                 if (!res.ok) return;
                 const data = await res.json();
                 const t = data.totais;
@@ -114,6 +115,28 @@
                     badgeSaldo.innerText = 'Saldo Zerado (Em Dia)';
                     badgeSaldo.className = 'text-[9px] text-slate-400 font-bold';
                     document.getElementById('modalExtratoSaldoBanco').className = 'font-outfit font-black text-base text-white block mt-0.5';
+
+                // Sincronizar também os cards principais da tela
+                const mainTrab = document.getElementById('colabTotalTrabalhado');
+                const mainExtra = document.getElementById('colabTotalExtras');
+                const mainSaldo = document.getElementById('colabSaldoBanco');
+                const mainBadge = document.getElementById('colabSaldoStatusBadge');
+                if (mainTrab) mainTrab.innerText = t.totalTrabalhadoFormatado;
+                if (mainExtra) mainExtra.innerText = t.totalExtrasGeralFormatado;
+                if (mainSaldo) mainSaldo.innerText = t.saldoBancoHorasFormatado;
+                if (mainBadge) {
+                    if (t.saldoBancoHorasMinutos > 0) {
+                        mainBadge.innerText = 'Saldo Positivo';
+                        mainBadge.className = 'text-[9px] text-emerald-400 font-bold block';
+                    } else if (t.saldoBancoHorasMinutos < 0) {
+                        mainBadge.innerText = 'Horas a Compensar';
+                        mainBadge.className = 'text-[9px] text-rose-400 font-bold block';
+                    } else {
+                        mainBadge.innerText = 'Jornada em Dia';
+                        mainBadge.className = 'text-[9px] text-slate-400 font-bold block';
+                    }
+                }
+
                 }
 
                 // Renderizar dias
