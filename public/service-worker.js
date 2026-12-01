@@ -1,10 +1,11 @@
-const CACHE_NAME = 'b2-ponto-v2';
+const CACHE_NAME = 'b2-ponto-v3';
 const urlsToCache = [
   '/',
   '/index.html',
-  '/manifest.json',
-  '/icon-192.png',
-  '/icon-512.png',
+  '/manifest.json?v=20261201',
+  '/icon-192.png?v=20261201',
+  '/icon-512.png?v=20261201',
+  '/apple-touch-icon.png?v=20261201',
   '/logo_icone.png',
   '/logo_vertical.png'
 ];
@@ -77,8 +78,8 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: payload.body,
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    icon: '/icon-192.png?v=20261201',
+    badge: '/icon-192.png?v=20261201',
     tag: payload.tag || 'b2-ponto-notif',
     renotify: true,
     vibrate: [200, 100, 200],

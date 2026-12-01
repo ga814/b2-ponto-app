@@ -12,13 +12,13 @@ try {
 
 const app = express();
 const PORT = process.env.PORT || 3060;
-const APP_VERSION = '2026.12.01-v6';
+const APP_VERSION = '2026.12.01-v7';
 
 app.use(cors());
 app.use(express.json({ limit: '15mb' }));
 app.use(express.static(path.join(__dirname, '..', 'public'), {
     setHeaders: (res, filePath) => {
-        if (filePath.endsWith('index.html') || filePath.endsWith('service-worker.js')) {
+        if (filePath.endsWith('index.html') || filePath.endsWith('service-worker.js') || filePath.endsWith('manifest.json')) {
             res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         }
     }
