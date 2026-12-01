@@ -810,9 +810,24 @@
                         <span>O horário limite para registrar entrada pelo aplicativo é até às 08:30. A batida direta está bloqueada. Solicite a inclusão ao RH clicando no botão abaixo informando sua justificativa.</span>
                     </div>
                 </div>
-                <button onclick="abrirModalSolicitarInclusao()" class="w-full py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs uppercase tracking-wider shadow transition flex items-center justify-center gap-1.5">
+                <button onclick="abrirModalSolicitarInclusao('entrada')" class="w-full py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs uppercase tracking-wider shadow transition flex items-center justify-center gap-1.5">
                     <i data-lucide="send" class="w-3.5 h-3.5"></i>
                     <span>Solicitar Inclusão de Ponto ao RH (Horário Atual)</span>
+                </button>
+            </div>
+
+            <!-- AVISO DE TRAVA DE SAÍDA FINAL (APÓS 18:15) -->
+            <div id="alertaSaidaTravada" class="hidden bg-amber-950/40 border-2 border-amber-500/50 rounded-2xl p-4 text-xs text-amber-100 space-y-2.5">
+                <div class="flex items-start gap-2.5">
+                    <i data-lucide="clock-alert" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5"></i>
+                    <div>
+                        <strong class="font-bold text-amber-300 block text-sm">Saída Final Após 18:15 — Solicitação ao RH</strong>
+                        <span>Após as 18:15, a batida direta de saída fica bloqueada. Envie a solicitação de inclusão de batida informando o motivo da saída depois do horário.</span>
+                    </div>
+                </div>
+                <button onclick="abrirModalSolicitarInclusao('saida_final')" class="w-full py-2.5 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider shadow transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    <span>Solicitar Inclusão de Saída ao RH (Horário Atual)</span>
                 </button>
             </div>
 
@@ -820,8 +835,8 @@
             <div id="alertaSolicitacaoPendente" class="hidden bg-amber-950/40 border border-amber-500/40 rounded-2xl p-3.5 text-xs text-amber-200 flex items-center gap-2.5">
                 <i data-lucide="clock" class="w-4 h-4 text-amber-400 shrink-0"></i>
                 <div>
-                    <strong class="font-bold text-amber-300 block">Solicitação de Entrada em Análise pelo RH</strong>
-                    <span id="txtDetalhesSolicitacao">Você enviou uma solicitação de entrada. O RH está avaliando.</span>
+                    <strong id="txtTituloSolicitacaoPendente" class="font-bold text-amber-300 block">Solicitação de Inclusão em Análise pelo RH</strong>
+                    <span id="txtDetalhesSolicitacao">Você enviou uma solicitação de inclusão. O RH está avaliando.</span>
                 </div>
             </div>
 
@@ -1750,7 +1765,7 @@
             <div class="flex items-center justify-between border-b border-slate-700 pb-3">
                 <div class="flex items-center gap-2">
                     <i data-lucide="clock-alert" class="w-5 h-5 text-rose-400"></i>
-                    <h3 class="font-outfit font-bold text-base text-white">Solicitar Inclusão ao RH</h3>
+                    <h3 id="tituloModalInclusao" class="font-outfit font-bold text-base text-white">Solicitar Inclusão ao RH</h3>
                 </div>
                 <button onclick="fecharModalSolicitarInclusao()" class="text-slate-400 hover:text-white">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -1758,7 +1773,7 @@
             </div>
             
             <div class="p-3 bg-slate-900 rounded-2xl border border-slate-700/80 text-xs space-y-1.5">
-                <p class="text-slate-300">Conforme norma da empresa, o horário de entrada é às 08:00 com tolerância até 08:30.</p>
+                <p id="regraModalInclusao" class="text-slate-300">Conforme norma da empresa, o horário de entrada é às 08:00 com tolerância até 08:30.</p>
                 <div class="p-2 bg-orange-950/40 rounded-xl border border-orange-500/30 text-[11px] text-orange-200">
                     <strong>Atenção:</strong> O ponto será registrado com o <strong>horário exato do envio desta solicitação</strong> (<span id="txtHoraExataSolicitacao" class="font-mono font-bold text-orange-300">--:--</span>) sem possibilidade de modificação.
                 </div>
@@ -1766,7 +1781,7 @@
 
             <form onsubmit="handleEnviarSolicitacaoInclusao(event)" class="space-y-3 text-xs">
                 <div>
-                    <label class="block font-bold text-slate-300 mb-1">Motivo / Justificativa</label>
+                    <label id="labelMotivoInclusao" class="block font-bold text-slate-300 mb-1">Motivo / Justificativa</label>
                     <textarea id="motivoInclusao" rows="3" placeholder="Ex: Trânsito intenso / Atendimento a cliente / Problema de sinal no aparelho" required class="w-full p-3 bg-slate-900 border border-slate-700 rounded-xl text-white text-xs focus:ring-2 focus:ring-slate-400 focus:border-slate-400 outline-none"></textarea>
                 </div>
                 <button type="submit" class="w-full py-3 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs uppercase tracking-wider shadow">
@@ -2199,6 +2214,8 @@
         let deferredPrompt = null;
         let pontosHojeCache = [];
         let entradaTravadaState = false;
+        let saidaFinalTravadaState = false;
+        let tipoSolicitacaoInclusaoAtual = 'entrada';
         let almocoLiberadoState = true;
         let retornoAlmocoBloqueadoState = false;
         let minutosRestantesAlmocoState = 0;
@@ -2647,7 +2664,8 @@
                 }
 
                 pontosHojeCache = data.pontosHoje || [];
-                entradaTravadaState = data.entradaTravada;
+                entradaTravadaState = Boolean(data.entradaTravada);
+                saidaFinalTravadaState = Boolean(data.saidaFinalTravada);
                 almocoLiberadoState = data.almocoLiberado;
                 retornoAlmocoBloqueadoState = Boolean(data.retornoAlmocoBloqueado);
                 minutosRestantesAlmocoState = data.minutosRestantesAlmoco || 0;
@@ -2723,19 +2741,35 @@
                     }
                 }
 
-                // 1. Controle visual de Alerta de Entrada Travada
+                // 1. Controle visual de Alerta de Entrada Travada e Saída Final Travada (após 18:15)
                 const alertaTravado = document.getElementById('alertaEntradaTravada');
+                const alertaSaidaTravada = document.getElementById('alertaSaidaTravada');
                 const alertaSolicitacao = document.getElementById('alertaSolicitacaoPendente');
 
-                if (!emFeriasState && data.entradaTravada && !data.solicitacaoPendente) {
+                if (!emFeriasState && data.entradaTravada && !data.solicitacaoEntradaPendente) {
                     alertaTravado.classList.remove('hidden');
                 } else {
                     alertaTravado.classList.add('hidden');
                 }
 
+                if (alertaSaidaTravada) {
+                    if (!emFeriasState && data.saidaFinalTravada && !data.solicitacaoSaidaPendente) {
+                        alertaSaidaTravada.classList.remove('hidden');
+                    } else {
+                        alertaSaidaTravada.classList.add('hidden');
+                    }
+                }
+
                 if (!emFeriasState && data.solicitacaoPendente) {
                     alertaSolicitacao.classList.remove('hidden');
-                    document.getElementById('txtDetalhesSolicitacao').innerText = `Você solicitou inclusão às ${data.solicitacaoPendente.horario_solicitado}. Motivo: ${data.solicitacaoPendente.motivo}`;
+                    const isSaidaPend = data.solicitacaoPendente.tipo === 'saida_final';
+                    const tituloPend = document.getElementById('txtTituloSolicitacaoPendente');
+                    if (tituloPend) {
+                        tituloPend.innerText = isSaidaPend
+                            ? 'Solicitação de Saída (após 18:15) em Análise pelo RH'
+                            : 'Solicitação de Entrada em Análise pelo RH';
+                    }
+                    document.getElementById('txtDetalhesSolicitacao').innerText = `Você solicitou inclusão de ${isSaidaPend ? 'Saída Final' : 'Entrada'} às ${data.solicitacaoPendente.horario_solicitado}. Motivo: ${data.solicitacaoPendente.motivo}`;
                 } else {
                     alertaSolicitacao.classList.add('hidden');
                 }
@@ -2868,7 +2902,12 @@
             }
 
             if (selectedTipoPonto === 'entrada' && entradaTravadaState) {
-                abrirModalSolicitarInclusao();
+                abrirModalSolicitarInclusao('entrada');
+                return;
+            }
+
+            if (selectedTipoPonto === 'saida_final' && saidaFinalTravadaState) {
+                abrirModalSolicitarInclusao('saida_final');
                 return;
             }
 
@@ -2902,7 +2941,7 @@
                     verComprovante(data.ponto.id);
                 } else {
                     if (data.travado_rh) {
-                        abrirModalSolicitarInclusao();
+                        abrirModalSolicitarInclusao(data.tipo_travado || selectedTipoPonto);
                     } else {
                         alert(data.error || 'Erro ao bater ponto.');
                     }
@@ -2967,10 +3006,35 @@
         }
 
         // 1. SOLICITAÇÃO DE INCLUSÃO DE PONTO (GRAVA HORÁRIO EXATO REAL)
-        function abrirModalSolicitarInclusao() {
+        function abrirModalSolicitarInclusao(tipo = 'entrada') {
+            tipoSolicitacaoInclusaoAtual = (tipo === 'saida_final') ? 'saida_final' : 'entrada';
             const now = new Date();
             const horaAtualStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             document.getElementById('txtHoraExataSolicitacao').innerText = horaAtualStr;
+
+            const tituloEl = document.getElementById('tituloModalInclusao');
+            const regraEl = document.getElementById('regraModalInclusao');
+            const labelEl = document.getElementById('labelMotivoInclusao');
+            const inputEl = document.getElementById('motivoInclusao');
+
+            if (tipoSolicitacaoInclusaoAtual === 'saida_final') {
+                if (tituloEl) tituloEl.innerText = 'Solicitar Inclusão de Saída (Após 18:15)';
+                if (regraEl) regraEl.innerText = 'Conforme norma da empresa, após as 18:15 a saída deve ser enviada por solicitação de inclusão de batida ao RH informando o motivo da saída depois do horário.';
+                if (labelEl) labelEl.innerText = 'Motivo da saída depois do horário';
+                if (inputEl) {
+                    inputEl.value = '';
+                    inputEl.placeholder = 'Ex: Finalizando demanda urgente / Atendimento a cliente / Hora extra autorizada';
+                }
+            } else {
+                if (tituloEl) tituloEl.innerText = 'Solicitar Inclusão ao RH';
+                if (regraEl) regraEl.innerText = 'Conforme norma da empresa, o horário de entrada é às 08:00 com tolerância até 08:30.';
+                if (labelEl) labelEl.innerText = 'Motivo / Justificativa';
+                if (inputEl) {
+                    inputEl.value = '';
+                    inputEl.placeholder = 'Ex: Trânsito intenso / Atendimento a cliente / Problema de sinal no aparelho';
+                }
+            }
+
             document.getElementById('modalSolicitarInclusao').classList.remove('hidden');
             lucide.createIcons();
         }
@@ -2988,7 +3052,7 @@
                 const res = await fetch('/api/colaborador/solicitar-inclusao', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ colaborador_id: currentUser.id, motivo })
+                    body: JSON.stringify({ colaborador_id: currentUser.id, tipo: tipoSolicitacaoInclusaoAtual, motivo })
                 });
                 const data = await res.json();
                 if (res.ok && data.success) {
@@ -3831,7 +3895,10 @@
                             <div>
                                 <span class="font-bold text-white text-xs block">${s.colaborador_nome}</span>
                                 <span class="text-[10px] text-slate-400">CPF: ${s.colaborador_cpf} · Data: ${s.data}</span>
-                                <div class="mt-1">
+                                <div class="mt-1 flex items-center gap-1.5 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded font-bold text-[10px] ${s.tipo === 'saida_final' ? 'bg-amber-500/20 border border-amber-500/40 text-amber-300' : 'bg-rose-500/20 border border-rose-500/40 text-rose-300'}">
+                                        ${s.tipo === 'saida_final' ? 'Saída Final (após 18:15)' : 'Entrada (Atraso)'}
+                                    </span>
                                     <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 font-mono font-bold text-[10px]">
                                         Horário Exato Solicitado: ${s.horario_solicitado}
                                     </span>

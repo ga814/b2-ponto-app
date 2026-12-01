@@ -12,7 +12,7 @@ try {
 
 const app = express();
 const PORT = process.env.PORT || 3060;
-const APP_VERSION = '2026.12.01-v8';
+const APP_VERSION = '2026.12.01-v9';
 
 app.use(cors());
 app.use(express.json({ limit: '25mb' }));
@@ -717,8 +717,21 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
         }
     }
 
+    // Regra 4: Trava de Saída Final após as 18:15 (exige solicitação de inclusão com motivo da saída depois do horário)
+    const [hS, mS, sS = 0] = hora.split(':').map(Number);
+    const apos1815 = (hS > 18) || (hS === 18 && mS > 15) || (hS === 18 && mS === 15 && sS > 0);
+    const podeBaterSaidaFinal = semAlmoco
+        ? tiposRegistrados.includes('entrada')
+        : tiposRegistrados.includes('retorno_almoco');
+    let saidaFinalTravada = false;
+    if (!feriasInfo.emFerias && !tiposRegistrados.includes('saida_final') && podeBaterSaidaFinal && apos1815) {
+        saidaFinalTravada = true;
+    }
+
     // Solicitações de inclusão pendentes de hoje
-    const solicitacaoHoje = db.data.solicitacoes_inclusao.find(s => s.colaborador_id === id && s.data === dataISO && s.status === 'pendente');
+    const solicitacaoEntradaPendente = db.data.solicitacoes_inclusao.find(s => s.colaborador_id === id && s.data === dataISO && s.status === 'pendente' && (s.tipo || 'entrada') === 'entrada');
+    const solicitacaoSaidaPendente = db.data.solicitacoes_inclusao.find(s => s.colaborador_id === id && s.data === dataISO && s.status === 'pendente' && s.tipo === 'saida_final');
+    const solicitacaoHoje = solicitacaoSaidaPendente || solicitacaoEntradaPendente || null;
     const pendenciaObrigatoria = verificarPendenciasObrigatorias(colabInfo, dataISO, hora, diaSemanaNum);
 
     res.json({
@@ -728,13 +741,16 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
         tiposRegistrados,
         proximoTipo,
         entradaTravada,
+        saidaFinalTravada,
         almocoLiberado,
         motivoBloqueioAlmoco,
         retornoAlmocoBloqueado,
         minutosRestantesAlmoco,
         horaLiberacaoRetorno,
         motivoBloqueioRetornoAlmoco,
-        solicitacaoPendente: solicitacaoHoje || null,
+        solicitacaoPendente: solicitacaoHoje,
+        solicitacaoEntradaPendente: solicitacaoEntradaPendente || null,
+        solicitacaoSaidaPendente: solicitacaoSaidaPendente || null,
         emFerias: feriasInfo.emFerias,
         feriasInfo,
         semAlmoco,
@@ -863,6 +879,17 @@ app.post('/api/ponto/bater', (req, res) => {
         } else if (!pontosHoje.some(p => p.tipo === 'retorno_almoco')) {
             return res.status(400).json({ error: 'Você precisa registrar o Retorno do Almoço antes de bater a Saída Final.' });
         }
+
+        // REGRA 6: Após as 18:15 a saída final exige solicitação de inclusão informando o motivo da saída depois do horário
+        const [hS, mS, sS = 0] = hora.split(':').map(Number);
+        const apos1815 = (hS > 18) || (hS === 18 && mS > 15) || (hS === 18 && mS === 15 && sS > 0);
+        if (apos1815) {
+            return res.status(400).json({
+                error: '⚠️ Horário limite de saída excedido (após 18:15). A batida direta está bloqueada. Envie uma solicitação de inclusão de batida ao RH informando o motivo da saída depois do horário.',
+                travado_rh: true,
+                tipo_travado: 'saida_final'
+            });
+        }
     }
 
     // Validação de cerca virtual
@@ -916,13 +943,15 @@ app.post('/api/ponto/bater', (req, res) => {
     });
 });
 
-// 4. Solicitação de Inclusão de Ponto pelo Colaborador (quando travado após limite de entrada)
+// 4. Solicitação de Inclusão de Ponto pelo Colaborador (quando travado após limite de entrada ou saída após 18:15)
 // O horário gravado é o horário EXATO do momento da solicitação, sem alteração!
 app.post('/api/colaborador/solicitar-inclusao', (req, res) => {
-    const { colaborador_id, motivo } = req.body;
+    const { colaborador_id, motivo, tipo } = req.body;
     if (!colaborador_id || !motivo) {
         return res.status(400).json({ error: 'Colaborador e motivo são obrigatórios.' });
     }
+
+    const tipoSolic = tipo === 'saida_final' ? 'saida_final' : 'entrada';
 
     const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
     if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
@@ -941,7 +970,7 @@ app.post('/api/colaborador/solicitar-inclusao', (req, res) => {
         colaborador_id,
         colaborador_nome: colab.nome,
         colaborador_cpf: colab.cpf,
-        tipo: 'entrada',
+        tipo: tipoSolic,
         data: dataISO,
         horario_solicitado: hora, // Horário exato real sem modificação!
         timestamp,
@@ -953,12 +982,15 @@ app.post('/api/colaborador/solicitar-inclusao', (req, res) => {
     db.data.solicitacoes_inclusao.push(solicitacao);
     db.save();
 
+    const isSaida = tipoSolic === 'saida_final';
     criarENotificar({
         destinatario_id: 'admin',
         tipo: 'inclusao',
-        titulo: '📩 Nova Solicitação de Inclusão de Ponto',
-        mensagem: `${colab.nome} solicitou inclusão de entrada às ${hora.slice(0, 5)}. Motivo: "${motivo}"`,
-        meta: { solicitacao_id: solicitacao.id, colaborador_id }
+        titulo: isSaida ? '📩 Solicitação de Saída Após 18:15' : '📩 Nova Solicitação de Inclusão de Ponto',
+        mensagem: isSaida
+            ? `${colab.nome} solicitou inclusão de SAÍDA FINAL às ${hora.slice(0, 5)} (após 18:15). Motivo: "${motivo}"`
+            : `${colab.nome} solicitou inclusão de entrada às ${hora.slice(0, 5)}. Motivo: "${motivo}"`,
+        meta: { solicitacao_id: solicitacao.id, colaborador_id, tipo: tipoSolic }
     });
     broadcastEvent('solicitacao_nova', { tipo: 'inclusao', solicitacao }, 'admin');
     broadcastEvent('ponto_atualizado', { colaborador_id }, colaborador_id);
@@ -1356,6 +1388,7 @@ app.post('/api/rh/aprovar-solicitacao', (req, res) => {
 
     solic.status = 'aprovada';
 
+    const isSaidaSolic = solic.tipo === 'saida_final';
     // Cria o ponto oficial com o horário EXATO que o funcionário solicitou!
     const novoPonto = {
         id: `ponto_solic_${Date.now()}`,
@@ -1368,7 +1401,7 @@ app.post('/api/rh/aprovar-solicitacao', (req, res) => {
         tipo: solic.tipo,
         latitude: null,
         longitude: null,
-        local_nome: 'Inclusão Aprovada pelo RH (Atraso)',
+        local_nome: isSaidaSolic ? 'Inclusão Aprovada pelo RH (Saída após 18:15)' : 'Inclusão Aprovada pelo RH (Atraso)',
         dentro_do_raio: true,
         editado_manual: true,
         motivo_manual: solic.motivo,
@@ -1385,7 +1418,9 @@ app.post('/api/rh/aprovar-solicitacao', (req, res) => {
         destinatario_id: solic.colaborador_id,
         tipo: 'inclusao',
         titulo: '✅ Inclusão de Ponto Aprovada',
-        mensagem: `Seu pedido de entrada às ${solic.horario_solicitado} foi aprovado por ${solic.aprovado_por}.`,
+        mensagem: isSaidaSolic
+            ? `Seu pedido de saída final às ${solic.horario_solicitado} foi aprovado por ${solic.aprovado_por}.`
+            : `Seu pedido de entrada às ${solic.horario_solicitado} foi aprovado por ${solic.aprovado_por}.`,
         meta: { ponto_id: novoPonto.id }
     });
     broadcastEvent('ponto_atualizado', { colaborador_id: solic.colaborador_id }, 'all');
