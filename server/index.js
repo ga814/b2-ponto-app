@@ -12,7 +12,7 @@ try {
 
 const app = express();
 const PORT = process.env.PORT || 3060;
-const APP_VERSION = '2026.12.01-v3';
+const APP_VERSION = '2026.12.01-v4';
 
 app.use(cors());
 app.use(express.json({ limit: '15mb' }));
@@ -224,6 +224,7 @@ function getHorarioPrevistoDia(colab, diaSemanaNum) {
 // Verifica se há ponto obrigatório atrasado/pendente para o colaborador hoje
 function verificarPendenciasObrigatorias(colab, dataISO, hora, diaSemanaNum) {
     if (!colab || colab.ativo === false) return null;
+    if (colab.dispensado_ponto === true) return null; // Dispensado de bater ponto
     if (diaSemanaNum === 0 || diaSemanaNum === 6) return null; // Fim de semana
     const ferias = verificarFeriasAtivas(colab, dataISO);
     if (ferias.emFerias) return null;
@@ -606,7 +607,8 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
         solicitacaoPendente: solicitacaoHoje || null,
         emFerias: feriasInfo.emFerias,
         feriasInfo,
-        pontoObrigatorio: true,
+        dispensadoPonto: Boolean(colabInfo.dispensado_ponto),
+        pontoObrigatorio: !colabInfo.dispensado_ponto,
         pendenciaObrigatoria
     });
 });
@@ -1072,6 +1074,7 @@ app.get('/api/dashboard/stats', (req, res) => {
     const ativos = db.data.colaboradores.filter(c => c.ativo !== false);
     const totalAtivos = ativos.length;
     const emFerias = ativos.filter(c => verificarFeriasAtivas(c, dataISO).emFerias).length;
+    const dispensados = ativos.filter(c => c.dispensado_ponto === true && !verificarFeriasAtivas(c, dataISO).emFerias).length;
     const pontosHoje = db.data.pontos.filter(p => p.data === dataISO);
     const idsPresentes = new Set(pontosHoje.map(p => p.colaborador_id));
     const totalPresentes = idsPresentes.size;
@@ -1093,9 +1096,10 @@ app.get('/api/dashboard/stats', (req, res) => {
         dataAtual: dataISO,
         totalAtivos,
         emFerias,
+        dispensados,
         totalPresentes,
         emAlmoco,
-        pendentes: Math.max(0, totalAtivos - emFerias - totalPresentes),
+        pendentes: Math.max(0, totalAtivos - emFerias - dispensados - totalPresentes),
         solicitacoesPendentes,
         detalhesPendentes: { inclusoes: incPendentes, ferias: ferPendentes, atestados: atePendentes },
         ultimosRegistros: pontosHoje.slice(-15).reverse()
@@ -1118,6 +1122,8 @@ app.get('/api/gestao/pontos-dia', (req, res) => {
         let status = pts.length === 0 ? 'Sem registro' : pts.length === 4 ? 'Completo' : 'Em andamento';
         if (feriasInfo.emFerias) {
             status = 'Em Férias';
+        } else if (c.dispensado_ponto && pts.length === 0) {
+            status = 'Dispensado';
         } else if (pendencia && pts.length === 0) {
             status = 'Pendente';
         }
@@ -1134,6 +1140,7 @@ app.get('/api/gestao/pontos-dia', (req, res) => {
             saida_final: getPonto('saida_final')?.horario || null,
             emFerias: feriasInfo.emFerias,
             feriasInfo,
+            dispensadoPonto: Boolean(c.dispensado_ponto),
             pendenciaObrigatoria: pendencia,
             status
         };
@@ -1543,7 +1550,8 @@ app.post('/api/gestao/colaborador/salvar', (req, res) => {
     const {
         id, matricula, nome, cpf, telefone, email, cargo, setor, empresa,
         data_admissao, data_nascimento, carga_horaria, perfil, nova_senha,
-        ativo, em_ferias, ferias_inicio, ferias_fim, motivo_desligamento
+        ativo, em_ferias, ferias_inicio, ferias_fim, motivo_desligamento,
+        dispensado_ponto
     } = req.body;
 
     if (!nome || !cpf) {
@@ -1589,6 +1597,9 @@ app.post('/api/gestao/colaborador/salvar', (req, res) => {
             colab.ferias_inicio = em_ferias ? (ferias_inicio || null) : null;
             colab.ferias_fim = em_ferias ? (ferias_fim || null) : null;
         }
+        if (typeof dispensado_ponto === 'boolean') {
+            colab.dispensado_ponto = dispensado_ponto;
+        }
         if (nova_senha && nova_senha.trim().length >= 4) {
             colab.senha = nova_senha.trim();
             colab.primeiro_acesso = false;
@@ -1615,6 +1626,7 @@ app.post('/api/gestao/colaborador/salvar', (req, res) => {
             em_ferias: Boolean(em_ferias),
             ferias_inicio: em_ferias ? (ferias_inicio || null) : null,
             ferias_fim: em_ferias ? (ferias_fim || null) : null,
+            dispensado_ponto: Boolean(dispensado_ponto),
             primeiro_acesso: true
         };
         db.data.colaboradores.push(novoColab);
@@ -1706,6 +1718,26 @@ app.post('/api/gestao/colaborador/ferias-status', (req, res) => {
         mensagem: colab.em_ferias
             ? `🏖️ ${colab.nome} colocado em FÉRIAS (${formatDateBR(colab.ferias_inicio)} a ${formatDateBR(colab.ferias_fim)}). Ponto bloqueado automaticamente.`
             : `✅ Férias encerradas para ${colab.nome}. Ponto liberado.`
+    });
+});
+
+// 3.3 Dispensar ou Tornar Obrigatório o Registro de Ponto do Colaborador
+app.post('/api/gestao/colaborador/dispensa-ponto', (req, res) => {
+    const { colaborador_id, dispensado_ponto } = req.body;
+    const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
+    if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
+
+    colab.dispensado_ponto = Boolean(dispensado_ponto);
+    db.save();
+
+    broadcastEvent('colaborador_atualizado', { colaborador_id: colab.id, dispensado_ponto: colab.dispensado_ponto }, 'all');
+
+    res.json({
+        success: true,
+        dispensado_ponto: colab.dispensado_ponto,
+        mensagem: colab.dispensado_ponto
+            ? `🚫 ${colab.nome} foi dispensado de bater ponto (sem cobranças automáticas).`
+            : `✅ Registro de ponto obrigatório reativado para ${colab.nome}.`
     });
 });
 
@@ -2207,9 +2239,23 @@ function executarMonitorPontoObrigatorio() {
     }
 }
 
-setInterval(executarMonitorPontoObrigatorio, 60 * 1000);
-setTimeout(executarMonitorPontoObrigatorio, 10 * 1000);
+async function iniciarServidor() {
+    await db.syncFromCloud();
 
-app.listen(PORT, () => {
-    console.log(`🚀 [B2 PONTO APP] Servidor v${APP_VERSION} rodando com sucesso em http://localhost:${PORT}`);
-});
+    // Atualiza VAPID se veio da nuvem
+    if (webpush && db.data.vapid_keys?.publicKey && db.data.vapid_keys?.privateKey) {
+        vapidKeys = db.data.vapid_keys;
+        try {
+            webpush.setVapidDetails('mailto:rh@b2energiasolar.com.br', vapidKeys.publicKey, vapidKeys.privateKey);
+        } catch (e) {}
+    }
+
+    setInterval(executarMonitorPontoObrigatorio, 60 * 1000);
+    setTimeout(executarMonitorPontoObrigatorio, 10 * 1000);
+
+    app.listen(PORT, () => {
+        console.log(`🚀 [B2 PONTO APP] Servidor v${APP_VERSION} rodando com sucesso em http://localhost:${PORT}`);
+    });
+}
+
+iniciarServidor();

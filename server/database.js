@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const https = require('https');
 
 const DB_PATH = path.join(__dirname, '..', 'data', 'ponto_database.json');
 
@@ -21,7 +22,8 @@ function getDefaultData() {
             ...c,
             senha: cpfLimpo,
             primeiro_acesso: true,
-            ativo: true
+            ativo: true,
+            dispensado_ponto: false
         };
     });
 
@@ -42,55 +44,201 @@ function getDefaultData() {
         solicitacoes_inclusao: [],
         atestados: [],
         ferias_solicitacoes: [],
-        holerites: [
-            { id: 'hol_1', colaborador_id: 'colab_1', competencia: '10/2026', titulo: 'Holerite Outubro/2026', data_envio: '2026-11-05', assinado: true, assinado_em: '2026-11-06 09:12' },
-            { id: 'hol_2', colaborador_id: 'colab_1', competencia: '09/2026', titulo: 'Holerite Setembro/2026', data_envio: '2026-10-05', assinado: true, assinado_em: '2026-10-06 10:30' }
-        ],
-        certificados: [
-            { id: 'cert_1', colaborador_id: 'colab_1', titulo: 'Treinamento NR10 - Segurança em Eletricidade', carga_horaria: '40h', data_emissao: '2026-03-10', validade: '2028-03-10' },
-            { id: 'cert_2', colaborador_id: 'colab_1', titulo: 'Treinamento NR35 - Trabalho em Altura', carga_horaria: '16h', data_emissao: '2026-04-15', validade: '2028-04-15' }
-        ],
-        documentos_assinados: [
-            { id: 'doc_1', colaborador_id: 'colab_1', titulo: 'Contrato de Trabalho & Acordo de Compensação', data_assinatura: '2022-01-10', status: 'Válido' },
-            { id: 'doc_2', colaborador_id: 'colab_1', titulo: 'Termo de Entrega de EPI & Ferramentas', data_assinatura: '2026-01-15', status: 'Válido' }
-        ]
+        holerites: [],
+        certificados: [],
+        documentos_assinados: [],
+        notificacoes: [],
+        push_subscriptions: [],
+        alertas_enviados_dia: {},
+        folhas_ponto: []
     };
+}
+
+function githubRequest(method, apiPath, token, bodyObj = null) {
+    return new Promise((resolve, reject) => {
+        const payload = bodyObj ? JSON.stringify(bodyObj) : null;
+        const headers = {
+            'Authorization': `token ${token}`,
+            'User-Agent': 'B2-Ponto-Cloud-DB',
+            'Accept': 'application/vnd.github.v3+json'
+        };
+        if (payload) {
+            headers['Content-Type'] = 'application/json';
+            headers['Content-Length'] = Buffer.byteLength(payload);
+        }
+
+        const req = https.request({
+            hostname: 'api.github.com',
+            path: apiPath,
+            method,
+            headers,
+            timeout: 15000
+        }, res => {
+            let data = '';
+            res.on('data', chunk => data += chunk);
+            res.on('end', () => {
+                let json = null;
+                try { json = JSON.parse(data); } catch {}
+                resolve({ status: res.statusCode, data: json, raw: data });
+            });
+        });
+
+        req.on('error', reject);
+        req.on('timeout', () => {
+            req.destroy();
+            reject(new Error('GitHub Cloud DB timeout'));
+        });
+        if (payload) req.write(payload);
+        req.end();
+    });
 }
 
 class Database {
     constructor() {
+        this.cloudSha = null;
+        this.syncTimer = null;
+        this.syncInProgress = false;
+        this.pendingSync = false;
         this.load();
+    }
+
+    ensureCollections() {
+        if (!this.data.colaboradores) this.data.colaboradores = [];
+        if (!this.data.locais) this.data.locais = [];
+        if (!this.data.pontos) this.data.pontos = [];
+        if (!this.data.solicitacoes_inclusao) this.data.solicitacoes_inclusao = [];
+        if (!this.data.atestados) this.data.atestados = [];
+        if (!this.data.ferias_solicitacoes) this.data.ferias_solicitacoes = [];
+        if (!this.data.holerites) this.data.holerites = [];
+        if (!this.data.certificados) this.data.certificados = [];
+        if (!this.data.documentos_assinados) this.data.documentos_assinados = [];
+        if (!this.data.notificacoes) this.data.notificacoes = [];
+        if (!this.data.push_subscriptions) this.data.push_subscriptions = [];
+        if (!this.data.alertas_enviados_dia) this.data.alertas_enviados_dia = {};
+        if (!this.data.folhas_ponto) this.data.folhas_ponto = [];
     }
 
     load() {
         try {
             if (fs.existsSync(DB_PATH)) {
                 this.data = JSON.parse(fs.readFileSync(DB_PATH, 'utf-8'));
-                if (!this.data.solicitacoes_inclusao) this.data.solicitacoes_inclusao = [];
-                if (!this.data.atestados) this.data.atestados = [];
-                if (!this.data.ferias_solicitacoes) this.data.ferias_solicitacoes = [];
-                if (!this.data.holerites) this.data.holerites = [];
-                if (!this.data.certificados) this.data.certificados = [];
-                if (!this.data.documentos_assinados) this.data.documentos_assinados = [];
-                if (!this.data.notificacoes) this.data.notificacoes = [];
-                if (!this.data.push_subscriptions) this.data.push_subscriptions = [];
-                if (!this.data.alertas_enviados_dia) this.data.alertas_enviados_dia = {};
-                if (!this.data.folhas_ponto) this.data.folhas_ponto = [];
+                this.ensureCollections();
             } else {
                 this.data = getDefaultData();
-                this.save();
+                this.saveLocalOnly();
             }
         } catch (e) {
             this.data = getDefaultData();
-            this.save();
+            this.saveLocalOnly();
+        }
+    }
+
+    saveLocalOnly() {
+        try {
+            const dir = path.dirname(DB_PATH);
+            if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+            fs.writeFileSync(DB_PATH, JSON.stringify(this.data, null, 2), 'utf-8');
+        } catch (e) {
+            console.error('Erro ao salvar banco local:', e.message);
         }
     }
 
     save() {
+        this.saveLocalOnly();
+        this.scheduleCloudSync();
+    }
+
+    getCloudConfig() {
+        const token = process.env.GITHUB_DB_TOKEN;
+        const repo = process.env.GITHUB_DB_REPO || 'ga814/b2-ponto-db';
+        if (!token || !repo) return null;
+        return { token, repo };
+    }
+
+    async syncFromCloud() {
+        const cfg = this.getCloudConfig();
+        if (!cfg) {
+            console.log('[CLOUD DB] GITHUB_DB_TOKEN não configurado — operando em modo local.');
+            return false;
+        }
         try {
-            fs.writeFileSync(DB_PATH, JSON.stringify(this.data, null, 2), 'utf-8');
+            const res = await githubRequest('GET', `/repos/${cfg.repo}/contents/ponto_database.json`, cfg.token);
+            if (res.status === 200 && res.data && res.data.content) {
+                this.cloudSha = res.data.sha;
+                const decoded = Buffer.from(res.data.content.replace(/\n/g, ''), 'base64').toString('utf-8');
+                const parsed = JSON.parse(decoded);
+                if (parsed && Array.isArray(parsed.colaboradores) && parsed.colaboradores.length > 0) {
+                    this.data = parsed;
+                    this.ensureCollections();
+                    this.saveLocalOnly();
+                    console.log(`☁️ [CLOUD DB] Banco carregado da nuvem (${cfg.repo}) com ${this.data.colaboradores.length} colaboradores e ${this.data.pontos.length} pontos.`);
+                    return true;
+                }
+            } else if (res.status === 404) {
+                console.log(`☁️ [CLOUD DB] Primeiro boot em ${cfg.repo} — enviando snapshot inicial...`);
+                await this.pushToCloud();
+                return true;
+            } else {
+                console.warn('[CLOUD DB] Resposta inesperada ao carregar da nuvem:', res.status);
+            }
         } catch (e) {
-            console.error('Erro ao salvar banco:', e.message);
+            console.error('[CLOUD DB] Erro ao carregar banco da nuvem (usando cópia local):', e.message);
+        }
+        return false;
+    }
+
+    scheduleCloudSync() {
+        if (!this.getCloudConfig()) return;
+        if (this.syncTimer) clearTimeout(this.syncTimer);
+        this.syncTimer = setTimeout(() => {
+            this.syncTimer = null;
+            this.pushToCloud().catch(err => console.error('[CLOUD DB] Erro sync:', err.message));
+        }, 1500);
+    }
+
+    async pushToCloud(isRetry = false) {
+        const cfg = this.getCloudConfig();
+        if (!cfg) return;
+
+        if (this.syncInProgress) {
+            this.pendingSync = true;
+            return;
+        }
+        this.syncInProgress = true;
+
+        try {
+            if (!this.cloudSha) {
+                const meta = await githubRequest('GET', `/repos/${cfg.repo}/contents/ponto_database.json`, cfg.token);
+                if (meta.status === 200 && meta.data?.sha) {
+                    this.cloudSha = meta.data.sha;
+                }
+            }
+
+            const jsonStr = JSON.stringify(this.data, null, 2);
+            const body = {
+                message: `sync: b2-ponto db (${new Date().toISOString()})`,
+                content: Buffer.from(jsonStr, 'utf-8').toString('base64')
+            };
+            if (this.cloudSha) body.sha = this.cloudSha;
+
+            const putRes = await githubRequest('PUT', `/repos/${cfg.repo}/contents/ponto_database.json`, cfg.token, body);
+            if (putRes.status === 200 || putRes.status === 201) {
+                this.cloudSha = putRes.data?.content?.sha || this.cloudSha;
+            } else if (putRes.status === 409 && !isRetry) {
+                this.cloudSha = null;
+                this.syncInProgress = false;
+                return await this.pushToCloud(true);
+            } else {
+                console.warn('[CLOUD DB] Falha ao salvar na nuvem:', putRes.status, putRes.data?.message || '');
+            }
+        } catch (e) {
+            console.error('[CLOUD DB] Exceção ao salvar na nuvem:', e.message);
+        } finally {
+            this.syncInProgress = false;
+            if (this.pendingSync) {
+                this.pendingSync = false;
+                this.scheduleCloudSync();
+            }
         }
     }
 

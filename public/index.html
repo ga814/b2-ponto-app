@@ -781,6 +781,15 @@
                 </div>
             </div>
 
+            <!-- BANNER INFORMATIVO: DISPENSADO DE PONTO -->
+            <div id="bannerDispensadoPonto" class="hidden bg-slate-800/90 border border-slate-600 rounded-2xl p-3.5 text-xs text-slate-200 flex items-center gap-2.5 shadow-sm">
+                <i data-lucide="shield-off" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                <div>
+                    <strong class="font-bold text-white block">Dispensado de Registro Obrigatório de Ponto</strong>
+                    <span class="text-[11px] text-slate-400">Seu perfil está configurado pelo RH como não obrigatório para batida diária (sem alertas de atraso).</span>
+                </div>
+            </div>
+
             <!-- BANNER DE PONTO OBRIGATÓRIO PENDENTE -->
             <div id="bannerPontoObrigatorio" class="hidden bg-rose-950/50 border-2 border-rose-500/60 rounded-2xl p-4 text-xs text-rose-100 space-y-2 shadow-md">
                 <div class="flex items-start gap-2.5">
@@ -1214,6 +1223,7 @@
                     <button type="button" onclick="filtrarEquipeRh('todos')" id="filtroEq_todos" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-950 font-bold border border-slate-300 transition">Todos</button>
                     <button type="button" onclick="filtrarEquipeRh('ativos')" id="filtroEq_ativos" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 font-bold border border-slate-700 hover:border-slate-500 transition">Ativos</button>
                     <button type="button" onclick="filtrarEquipeRh('ferias')" id="filtroEq_ferias" class="px-3 py-1.5 rounded-xl bg-slate-800 text-cyan-300 font-bold border border-slate-700 hover:border-cyan-500/50 transition">🏖️ Em Férias</button>
+                    <button type="button" onclick="filtrarEquipeRh('dispensados')" id="filtroEq_dispensados" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 font-bold border border-slate-700 hover:border-slate-500 transition">🚫 Dispensados</button>
                     <button type="button" onclick="filtrarEquipeRh('inativos')" id="filtroEq_inativos" class="px-3 py-1.5 rounded-xl bg-slate-800 text-rose-300 font-bold border border-slate-700 hover:border-rose-500/50 transition">⛔ Desligados</button>
                 </div>
 
@@ -1561,6 +1571,14 @@
                             <input type="date" id="editColabFeriasFim" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-xs">
                         </div>
                     </div>
+                </div>
+
+                <div class="p-3 bg-slate-900 rounded-xl border border-slate-700/80">
+                    <label class="flex items-center gap-2 font-bold text-slate-200 cursor-pointer">
+                        <input type="checkbox" id="editColabDispensadoPonto" class="w-4 h-4 rounded accent-slate-400">
+                        <span>🚫 Dispensado de Bater Ponto (Não obrigatório / Sem alertas)</span>
+                    </label>
+                    <span class="text-[10px] text-slate-500 block mt-1">Marque para cargos de confiança, diretoria ou funcionários que não precisam registrar ponto.</span>
                 </div>
 
                 <div class="p-3 bg-slate-900 rounded-xl border border-slate-700/80">
@@ -2596,6 +2614,13 @@
                     }
                 }
 
+                // 0.05 Banner Dispensado de Ponto
+                const bannerDisp = document.getElementById('bannerDispensadoPonto');
+                if (bannerDisp) {
+                    if (!emFeriasState && data.dispensadoPonto) bannerDisp.classList.remove('hidden');
+                    else bannerDisp.classList.add('hidden');
+                }
+
                 // 0.1 Banner de Ponto Obrigatório Pendente
                 const bannerObrig = document.getElementById('bannerPontoObrigatorio');
                 if (bannerObrig) {
@@ -3257,13 +3282,14 @@
                         <td class="py-2.5 px-3 text-center">
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 c.status === 'Em Férias' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30' :
+                                c.status === 'Dispensado' ? 'bg-slate-700 text-slate-300 border border-slate-600' :
                                 c.status === 'Completo' ? 'bg-emerald-500/20 text-emerald-400' :
                                 c.status === 'Em andamento' ? 'bg-amber-500/20 text-amber-400' : 'bg-rose-500/20 text-rose-400'
-                            }">${c.status === 'Em Férias' ? '🏖️ Em Férias' : c.status}</span>
+                            }">${c.status === 'Em Férias' ? '🏖️ Em Férias' : (c.status === 'Dispensado' ? '🚫 Dispensado' : c.status)}</span>
                         </td>
                         <td class="py-2.5 px-3 text-center">
                             <div class="inline-flex items-center gap-1.5">
-                                ${(!c.emFerias && c.status !== 'Completo') ? `
+                                ${(!c.emFerias && !c.dispensadoPonto && c.status !== 'Completo') ? `
                                     <button onclick="cobrarPontoColaborador('${c.id}', '${c.nome.replace(/'/g, '')}')" class="px-2 py-1 bg-rose-500/15 hover:bg-rose-600 border border-rose-500/40 text-rose-300 hover:text-white font-bold rounded-lg text-[11px] transition inline-flex items-center gap-1 shadow-sm" title="Enviar notificação cobrando o registro de ponto obrigatório">
                                         <i data-lucide="bell-ring" class="w-3 h-3"></i>
                                         <span>Cobrar</span>
@@ -3378,7 +3404,7 @@
         // ========================================================
         function filtrarEquipeRh(filtro) {
             filtroEquipeRhAtual = filtro;
-            ['todos', 'ativos', 'ferias', 'inativos'].forEach(f => {
+            ['todos', 'ativos', 'ferias', 'dispensados', 'inativos'].forEach(f => {
                 const b = document.getElementById(`filtroEq_${f}`);
                 if (!b) return;
                 if (f === filtro) {
@@ -3411,8 +3437,10 @@
             const listaFiltrada = colaboradoresListaCache.filter(c => {
                 const isAtivo = c.ativo !== false;
                 const isFerias = Boolean(c.em_ferias_hoje || c.em_ferias);
+                const isDispensado = Boolean(c.dispensado_ponto);
                 if (filtroEquipeRhAtual === 'ativos') return isAtivo;
                 if (filtroEquipeRhAtual === 'ferias') return isAtivo && isFerias;
+                if (filtroEquipeRhAtual === 'dispensados') return isAtivo && isDispensado;
                 if (filtroEquipeRhAtual === 'inativos') return !isAtivo;
                 return true;
             });
@@ -3425,6 +3453,7 @@
             container.innerHTML = listaFiltrada.map(c => {
                 const isAtivo = c.ativo !== false;
                 const isFerias = Boolean(c.em_ferias_hoje || c.em_ferias);
+                const isDispensado = Boolean(c.dispensado_ponto);
                 const feriasPeriodo = (c.ferias_info?.inicioBR && c.ferias_info?.fimBR)
                     ? `${c.ferias_info.inicioBR} a ${c.ferias_info.fimBR}`
                     : (c.ferias_inicio && c.ferias_fim ? `${c.ferias_inicio} a ${c.ferias_fim}` : 'Ativo');
@@ -3443,6 +3472,7 @@
                                     isFerias ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' :
                                     'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                                 }">${!isAtivo ? '⛔ Desligado' : (isFerias ? '🏖️ Em Férias' : '● Ativo')}</span>
+                                ${isAtivo && isDispensado ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-700 text-slate-200 border border-slate-500">🚫 Dispensado de Ponto</span>' : ''}
                                 <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-700 text-slate-300">${c.perfil === 'admin' ? 'Admin / RH' : 'Colaborador'}</span>
                             </div>
                         </div>
@@ -3492,6 +3522,10 @@
 
                         <div class="pt-1 flex flex-wrap items-center justify-end gap-1.5">
                             ${isAtivo ? `
+                                <button onclick="alternarDispensaPonto('${c.id}', ${!isDispensado})" class="px-2.5 py-1.5 ${isDispensado ? 'bg-slate-600 text-white border border-slate-400' : 'bg-slate-900 hover:bg-slate-700 text-slate-300 border border-slate-600'} font-bold rounded-xl text-[11px] transition flex items-center gap-1" title="Definir se este colaborador precisa ou não bater ponto">
+                                    <i data-lucide="${isDispensado ? 'check-circle' : 'shield-off'}" class="w-3.5 h-3.5"></i>
+                                    <span>${isDispensado ? 'Exigir Ponto' : 'Sem Ponto'}</span>
+                                </button>
                                 <button onclick="abrirModalFeriasColab('${c.id}')" class="px-2.5 py-1.5 ${isFerias ? 'bg-cyan-600 text-white' : 'bg-slate-900 hover:bg-cyan-950 text-cyan-300 border border-cyan-500/40'} font-bold rounded-xl text-[11px] transition flex items-center gap-1">
                                     <i data-lucide="palmtree" class="w-3.5 h-3.5"></i>
                                     <span>${isFerias ? 'Gerenciar Férias' : 'Colocar Férias'}</span>
@@ -3529,6 +3563,7 @@
             document.getElementById('editColabPerfil').value = 'colaborador';
             document.getElementById('editColabAtivo').value = 'true';
             document.getElementById('editColabEmFerias').checked = false;
+            document.getElementById('editColabDispensadoPonto').checked = false;
             document.getElementById('editColabFeriasInicio').value = '';
             document.getElementById('editColabFeriasFim').value = '';
             toggleCamposFeriasModal();
@@ -3557,6 +3592,7 @@
             document.getElementById('editColabPerfil').value = c.perfil || 'colaborador';
             document.getElementById('editColabAtivo').value = c.ativo !== false ? 'true' : 'false';
             document.getElementById('editColabEmFerias').checked = Boolean(c.em_ferias || c.em_ferias_hoje);
+            document.getElementById('editColabDispensadoPonto').checked = Boolean(c.dispensado_ponto);
             document.getElementById('editColabFeriasInicio').value = c.ferias_inicio || c.ferias_info?.inicio || '';
             document.getElementById('editColabFeriasFim').value = c.ferias_fim || c.ferias_info?.fim || '';
             toggleCamposFeriasModal();
@@ -3593,6 +3629,7 @@
             const em_ferias = document.getElementById('editColabEmFerias').checked;
             const ferias_inicio = document.getElementById('editColabFeriasInicio').value;
             const ferias_fim = document.getElementById('editColabFeriasFim').value;
+            const dispensado_ponto = document.getElementById('editColabDispensadoPonto').checked;
             const nova_senha = document.getElementById('editColabNovaSenha').value.trim();
 
             try {
@@ -3615,6 +3652,7 @@
                         em_ferias,
                         ferias_inicio,
                         ferias_fim,
+                        dispensado_ponto,
                         nova_senha
                     })
                 });
@@ -3883,6 +3921,33 @@
                 }
             } catch(err) {
                 alert('Erro de conexão ao salvar férias.');
+            }
+        }
+
+        async function alternarDispensaPonto(colabId, dispensar) {
+            const c = colaboradoresListaCache.find(x => x.id === colabId);
+            const nome = c ? c.nome : 'este colaborador';
+            const msgConfirm = dispensar
+                ? `Dispensar ${nome} da obrigação de bater ponto?\n\nEle não receberá alertas de ponto pendente nem aparecerá como falta no painel.`
+                : `Reativar o registro de ponto obrigatório para ${nome}?`;
+            if (!confirm(msgConfirm)) return;
+
+            try {
+                const res = await fetch('/api/gestao/colaborador/dispensa-ponto', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ colaborador_id: colabId, dispensado_ponto: dispensar })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    mostrarToastNotificacao(dispensar ? '🚫 Dispensado de Ponto' : '✅ Ponto Obrigatório', data.mensagem);
+                    carregarColaboradoresGestao();
+                    carregarGestaoDashboard();
+                } else {
+                    alert(data.error || 'Erro ao atualizar dispensa de ponto.');
+                }
+            } catch(e) {
+                alert('Erro de conexão.');
             }
         }
 
