@@ -12,7 +12,7 @@ try {
 
 const app = express();
 const PORT = process.env.PORT || 3060;
-const APP_VERSION = '2026.12.01-v4';
+const APP_VERSION = '2026.12.01-v5';
 
 app.use(cors());
 app.use(express.json({ limit: '15mb' }));
@@ -210,11 +210,23 @@ function verificarFeriasAtivas(colab, dataISO) {
     return { emFerias: false };
 }
 
+function isSemAlmoco(colab) {
+    if (!colab) return false;
+    if (typeof colab.sem_almoco === 'boolean') return colab.sem_almoco;
+    return /estagi[aá]ri/i.test(colab.cargo || '');
+}
+
 function getHorarioPrevistoDia(colab, diaSemanaNum) {
     const isSexta = diaSemanaNum === 5;
     const hObj = isSexta
         ? (colab?.horario_trabalho?.sexta || {})
         : (colab?.horario_trabalho?.segunda_a_quinta || {});
+    if (isSemAlmoco(colab)) {
+        return {
+            entrada: hObj.entrada || '08:00',
+            saida_final: hObj.saida_final || '14:00'
+        };
+    }
     return {
         entrada: hObj.entrada || '08:00',
         saida_final: hObj.saida_final || (isSexta ? '17:00' : '18:00')
@@ -258,6 +270,26 @@ function verificarPendenciasObrigatorias(colab, dataISO, hora, diaSemanaNum) {
             urgente: true,
             atrasoMinutos: minAtual - minEntradaPrev
         };
+    }
+
+    // 2. Se for estagiário / sem almoço: pula alertas de almoço e cobra apenas Saída Final
+    if (isSemAlmoco(colab)) {
+        const pEnt = pontosHoje.find(p => p.tipo === 'entrada');
+        if (pEnt && !tipos.includes('saida_final')) {
+            const [pEh, pEm] = pEnt.horario.split(':').map(Number);
+            const metaEstagioMin = Math.round(((colab.carga_horaria || 30) / 5) * 60); // 6h padrão
+            const minSaidaEstagio = Math.max(minSaidaPrev, pEh * 60 + pEm + metaEstagioMin);
+            if (minAtual >= minSaidaEstagio + 15) {
+                return {
+                    etapa: 'saida_final',
+                    titulo: 'Saída Final Não Registrada',
+                    mensagem: 'Seu expediente de estágio já encerrou. Não esqueça de registrar sua Saída Final obrigatória.',
+                    urgente: true,
+                    atrasoMinutos: minAtual - minSaidaEstagio
+                };
+            }
+        }
+        return null;
     }
 
     // 2. Saída para almoço pendente após 13:30
@@ -524,14 +556,21 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
         .sort((a, b) => a.horario.localeCompare(b.horario));
 
     const tiposRegistrados = pontosHoje.map(p => p.tipo);
+    const semAlmoco = isSemAlmoco(colabInfo);
 
     // Próximo tipo esperado
     let proximoTipo = 'entrada';
-    if (!tiposRegistrados.includes('entrada')) proximoTipo = 'entrada';
-    else if (!tiposRegistrados.includes('saida_almoco')) proximoTipo = 'saida_almoco';
-    else if (!tiposRegistrados.includes('retorno_almoco')) proximoTipo = 'retorno_almoco';
-    else if (!tiposRegistrados.includes('saida_final')) proximoTipo = 'saida_final';
-    else proximoTipo = 'concluido';
+    if (semAlmoco) {
+        if (!tiposRegistrados.includes('entrada')) proximoTipo = 'entrada';
+        else if (!tiposRegistrados.includes('saida_final')) proximoTipo = 'saida_final';
+        else proximoTipo = 'concluido';
+    } else {
+        if (!tiposRegistrados.includes('entrada')) proximoTipo = 'entrada';
+        else if (!tiposRegistrados.includes('saida_almoco')) proximoTipo = 'saida_almoco';
+        else if (!tiposRegistrados.includes('retorno_almoco')) proximoTipo = 'retorno_almoco';
+        else if (!tiposRegistrados.includes('saida_final')) proximoTipo = 'saida_final';
+        else proximoTipo = 'concluido';
+    }
 
     // Regra 1: Trava de Entrada após horário limite contratual (30 min de tolerância, ex: 08:30 padrão ou 07:30 para quem entra às 07:00)
     const [h, m] = hora.split(':').map(Number);
@@ -607,6 +646,7 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
         solicitacaoPendente: solicitacaoHoje || null,
         emFerias: feriasInfo.emFerias,
         feriasInfo,
+        semAlmoco,
         dispensadoPonto: Boolean(colabInfo.dispensado_ponto),
         pontoObrigatorio: !colabInfo.dispensado_ponto,
         pendenciaObrigatoria
@@ -680,6 +720,11 @@ app.post('/api/ponto/bater', (req, res) => {
         }
     }
 
+    const semAlmoco = isSemAlmoco(colab);
+    if (semAlmoco && (tipo === 'saida_almoco' || tipo === 'retorno_almoco')) {
+        return res.status(400).json({ error: '🎓 Jornada de Estagiário / Sem Almoço: registre apenas Entrada e Saída Final.' });
+    }
+
     // REGRA 4: Saída de Almoço só após 4 horas trabalhadas ou janela das 11:00 às 15:00
     if (tipo === 'saida_almoco') {
         const pEntrada = pontosHoje.find(p => p.tipo === 'entrada');
@@ -720,7 +765,11 @@ app.post('/api/ponto/bater', (req, res) => {
     }
 
     if (tipo === 'saida_final') {
-        if (!pontosHoje.some(p => p.tipo === 'retorno_almoco')) {
+        if (semAlmoco) {
+            if (!pontosHoje.some(p => p.tipo === 'entrada')) {
+                return res.status(400).json({ error: 'Você precisa registrar a Entrada antes de bater a Saída Final.' });
+            }
+        } else if (!pontosHoje.some(p => p.tipo === 'retorno_almoco')) {
             return res.status(400).json({ error: 'Você precisa registrar o Retorno do Almoço antes de bater a Saída Final.' });
         }
     }
@@ -1118,8 +1167,12 @@ app.get('/api/gestao/pontos-dia', (req, res) => {
         const getPonto = (tipo) => pts.find(p => p.tipo === tipo);
         const feriasInfo = verificarFeriasAtivas(c, dataFiltro);
         const pendencia = isHoje ? verificarPendenciasObrigatorias(c, dataISO, hora, diaSemanaNum) : null;
+        const semAlmoco = isSemAlmoco(c);
+        const completoHoje = semAlmoco
+            ? (Boolean(getPonto('entrada')) && Boolean(getPonto('saida_final')))
+            : (pts.length === 4);
 
-        let status = pts.length === 0 ? 'Sem registro' : pts.length === 4 ? 'Completo' : 'Em andamento';
+        let status = pts.length === 0 ? 'Sem registro' : completoHoje ? 'Completo' : 'Em andamento';
         if (feriasInfo.emFerias) {
             status = 'Em Férias';
         } else if (c.dispensado_ponto && pts.length === 0) {
@@ -1140,6 +1193,7 @@ app.get('/api/gestao/pontos-dia', (req, res) => {
             saida_final: getPonto('saida_final')?.horario || null,
             emFerias: feriasInfo.emFerias,
             feriasInfo,
+            semAlmoco,
             dispensadoPonto: Boolean(c.dispensado_ponto),
             pendenciaObrigatoria: pendencia,
             status
@@ -1449,6 +1503,7 @@ app.get('/api/colaboradores', (req, res) => {
         const feriasInfo = verificarFeriasAtivas(c, dataISO);
         return {
             ...c,
+            sem_almoco: isSemAlmoco(c),
             em_ferias_hoje: feriasInfo.emFerias,
             ferias_info: feriasInfo
         };
@@ -1551,7 +1606,7 @@ app.post('/api/gestao/colaborador/salvar', (req, res) => {
         id, matricula, nome, cpf, telefone, email, cargo, setor, empresa,
         data_admissao, data_nascimento, carga_horaria, perfil, nova_senha,
         ativo, em_ferias, ferias_inicio, ferias_fim, motivo_desligamento,
-        dispensado_ponto
+        dispensado_ponto, sem_almoco
     } = req.body;
 
     if (!nome || !cpf) {
@@ -1600,6 +1655,9 @@ app.post('/api/gestao/colaborador/salvar', (req, res) => {
         if (typeof dispensado_ponto === 'boolean') {
             colab.dispensado_ponto = dispensado_ponto;
         }
+        if (typeof sem_almoco === 'boolean') {
+            colab.sem_almoco = sem_almoco;
+        }
         if (nova_senha && nova_senha.trim().length >= 4) {
             colab.senha = nova_senha.trim();
             colab.primeiro_acesso = false;
@@ -1627,6 +1685,7 @@ app.post('/api/gestao/colaborador/salvar', (req, res) => {
             ferias_inicio: em_ferias ? (ferias_inicio || null) : null,
             ferias_fim: em_ferias ? (ferias_fim || null) : null,
             dispensado_ponto: Boolean(dispensado_ponto),
+            sem_almoco: typeof sem_almoco === 'boolean' ? sem_almoco : /estagi[aá]ri/i.test(cargo || ''),
             primeiro_acesso: true
         };
         db.data.colaboradores.push(novoColab);
@@ -2019,26 +2078,33 @@ app.get('/api/colaborador/:id/extrato-horas', (req, res) => {
         const ajustadoPor = teveAjuste ? (ptsAjustados[0].ajustado_por || 'RH') : '';
         const ajustadoEm = teveAjuste ? (ptsAjustados[0].ajustado_em || '') : '';
 
+        const colabSemAlmoco = isSemAlmoco(colab);
         let minutosTrabalhados = 0;
         if (pEntrada && pSaidaFinal) {
             const [eH, eM] = entrada.split(':').map(Number);
             const [sH, sM] = saidaFinal.split(':').map(Number);
             let bruta = (sH * 60 + sM) - (eH * 60 + eM);
 
-            if (pSaidaAlmoco && pRetornoAlmoco) {
-                const [a1H, a1M] = saidaAlmoco.split(':').map(Number);
-                const [a2H, a2M] = retornoAlmoco.split(':').map(Number);
-                const alm = (a2H * 60 + a2M) - (a1H * 60 + a1M);
-                if (alm > 0) bruta -= alm;
-            } else {
-                bruta -= 60;
+            if (!colabSemAlmoco) {
+                if (pSaidaAlmoco && pRetornoAlmoco) {
+                    const [a1H, a1M] = saidaAlmoco.split(':').map(Number);
+                    const [a2H, a2M] = retornoAlmoco.split(':').map(Number);
+                    const alm = (a2H * 60 + a2M) - (a1H * 60 + a1M);
+                    if (alm > 0) bruta -= alm;
+                } else {
+                    bruta -= 60;
+                }
             }
             minutosTrabalhados = Math.max(0, bruta);
         }
 
         let metaPrevista = 0;
         if (isDiaUtil) {
-            metaPrevista = isSexta ? (8 * 60) : (9 * 60); // 8h sexta, 9h seg-qui
+            if (colabSemAlmoco) {
+                metaPrevista = Math.round(((colab.carga_horaria || 30) / 5) * 60); // Ex: 6h/dia = 360 min
+            } else {
+                metaPrevista = isSexta ? (8 * 60) : (9 * 60); // 8h sexta, 9h seg-qui
+            }
             totalMinutosPrevistos += metaPrevista;
         }
 

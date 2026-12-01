@@ -882,6 +882,7 @@
                 <div>
                     <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5 text-center">
                         Etapas da Jornada de Hoje
+                        <span id="badgeEstagiarioSemAlmoco" class="hidden ml-1.5 px-2 py-0.5 rounded-full bg-slate-700 text-slate-200 text-[9px] font-bold normal-case">🎓 Estágio · Somente Entrada e Saída</span>
                     </label>
                     <div class="grid grid-cols-2 gap-2.5">
                         <button type="button" onclick="selectPontoType('entrada')" id="btnType_entrada" class="p-3 rounded-2xl border border-slate-700 bg-slate-900 text-left transition flex items-center justify-between">
@@ -1573,12 +1574,21 @@
                     </div>
                 </div>
 
-                <div class="p-3 bg-slate-900 rounded-xl border border-slate-700/80">
-                    <label class="flex items-center gap-2 font-bold text-slate-200 cursor-pointer">
-                        <input type="checkbox" id="editColabDispensadoPonto" class="w-4 h-4 rounded accent-slate-400">
-                        <span>🚫 Dispensado de Bater Ponto (Não obrigatório / Sem alertas)</span>
-                    </label>
-                    <span class="text-[10px] text-slate-500 block mt-1">Marque para cargos de confiança, diretoria ou funcionários que não precisam registrar ponto.</span>
+                <div class="p-3 bg-slate-900 rounded-xl border border-slate-700/80 space-y-2.5">
+                    <div>
+                        <label class="flex items-center gap-2 font-bold text-slate-200 cursor-pointer">
+                            <input type="checkbox" id="editColabSemAlmoco" class="w-4 h-4 rounded accent-slate-400">
+                            <span>🎓 Jornada Sem Almoço / Estagiário (Apenas Entrada e Saída)</span>
+                        </label>
+                        <span class="text-[10px] text-slate-500 block mt-0.5">Oculta os botões de almoço e libera a Saída Final direto após a Entrada.</span>
+                    </div>
+                    <div class="pt-2 border-t border-slate-800">
+                        <label class="flex items-center gap-2 font-bold text-slate-200 cursor-pointer">
+                            <input type="checkbox" id="editColabDispensadoPonto" class="w-4 h-4 rounded accent-slate-400">
+                            <span>🚫 Dispensado de Bater Ponto (Não obrigatório / Sem alertas)</span>
+                        </label>
+                        <span class="text-[10px] text-slate-500 block mt-0.5">Marque para cargos de confiança, diretoria ou funcionários que não precisam registrar ponto.</span>
+                    </div>
                 </div>
 
                 <div class="p-3 bg-slate-900 rounded-xl border border-slate-700/80">
@@ -2160,6 +2170,7 @@
         let currentMuralTab = 'aniversarios';
         let colaboradoresListaCache = [];
         let emFeriasState = false;
+        let semAlmocoState = false;
         let feriasInfoState = null;
         let filtroEquipeRhAtual = 'todos';
         let sseEventSource = null;
@@ -2597,6 +2608,24 @@
                 motivoBloqueioRetornoAlmocoState = data.motivoBloqueioRetornoAlmoco || '';
                 emFeriasState = Boolean(data.emFerias);
                 feriasInfoState = data.feriasInfo || null;
+                semAlmocoState = Boolean(data.semAlmoco);
+
+                // Controlar visibilidade dos botões de almoço (Estagiário / Sem Almoço = só Entrada e Saída)
+                const btnSaidaAlm = document.getElementById('btnType_saida_almoco');
+                const btnRetAlm = document.getElementById('btnType_retorno_almoco');
+                const badgeEstag = document.getElementById('badgeEstagiarioSemAlmoco');
+                const lblSaidaFinal = document.querySelector('#btnType_saida_final .font-bold');
+                if (semAlmocoState) {
+                    btnSaidaAlm?.classList.add('hidden');
+                    btnRetAlm?.classList.add('hidden');
+                    badgeEstag?.classList.remove('hidden');
+                    if (lblSaidaFinal) lblSaidaFinal.innerText = '2. Saída Final';
+                } else {
+                    btnSaidaAlm?.classList.remove('hidden');
+                    btnRetAlm?.classList.remove('hidden');
+                    badgeEstag?.classList.add('hidden');
+                    if (lblSaidaFinal) lblSaidaFinal.innerText = '4. Saída Final';
+                }
 
                 // 0. Banner de Férias Ativas (Bloqueio total de batida)
                 const bannerFerias = document.getElementById('bannerEmFerias');
@@ -2761,7 +2790,7 @@
             selectedTipoPonto = tipoParaSelecionar;
 
             const avisoAlmoco = document.getElementById('avisoAlmocoTravado');
-            if (selectedTipoPonto === 'saida_almoco' && !almocoLiberadoState) {
+            if (!semAlmocoState && selectedTipoPonto === 'saida_almoco' && !almocoLiberadoState) {
                 avisoAlmoco.classList.remove('hidden');
             } else {
                 avisoAlmoco.classList.add('hidden');
@@ -3276,8 +3305,8 @@
                             <div class="text-[10px] text-slate-400">${c.empresa}</div>
                         </td>
                         <td class="py-2.5 px-3 text-center font-mono ${c.entrada ? 'text-emerald-400 font-bold' : 'text-slate-500'}">${c.entrada || '--:--'}</td>
-                        <td class="py-2.5 px-3 text-center font-mono ${c.saida_almoco ? 'text-amber-400 font-bold' : 'text-slate-500'}">${c.saida_almoco || '--:--'}</td>
-                        <td class="py-2.5 px-3 text-center font-mono ${c.retorno_almoco ? 'text-emerald-400 font-bold' : 'text-slate-500'}">${c.retorno_almoco || '--:--'}</td>
+                        <td class="py-2.5 px-3 text-center font-mono ${c.semAlmoco ? 'text-slate-600 text-[10px]' : (c.saida_almoco ? 'text-amber-400 font-bold' : 'text-slate-500')}">${c.semAlmoco ? 'Sem almoço' : (c.saida_almoco || '--:--')}</td>
+                        <td class="py-2.5 px-3 text-center font-mono ${c.semAlmoco ? 'text-slate-600 text-[10px]' : (c.retorno_almoco ? 'text-emerald-400 font-bold' : 'text-slate-500')}">${c.semAlmoco ? 'Sem almoço' : (c.retorno_almoco || '--:--')}</td>
                         <td class="py-2.5 px-3 text-center font-mono ${c.saida_final ? 'text-orange-400 font-bold' : 'text-slate-500'}">${c.saida_final || '--:--'}</td>
                         <td class="py-2.5 px-3 text-center">
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -3472,6 +3501,7 @@
                                     isFerias ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' :
                                     'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                                 }">${!isAtivo ? '⛔ Desligado' : (isFerias ? '🏖️ Em Férias' : '● Ativo')}</span>
+                                ${isAtivo && c.sem_almoco ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-700 text-slate-200 border border-slate-500">🎓 Entrada e Saída</span>' : ''}
                                 ${isAtivo && isDispensado ? '<span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-700 text-slate-200 border border-slate-500">🚫 Dispensado de Ponto</span>' : ''}
                                 <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-700 text-slate-300">${c.perfil === 'admin' ? 'Admin / RH' : 'Colaborador'}</span>
                             </div>
@@ -3564,6 +3594,7 @@
             document.getElementById('editColabAtivo').value = 'true';
             document.getElementById('editColabEmFerias').checked = false;
             document.getElementById('editColabDispensadoPonto').checked = false;
+            document.getElementById('editColabSemAlmoco').checked = false;
             document.getElementById('editColabFeriasInicio').value = '';
             document.getElementById('editColabFeriasFim').value = '';
             toggleCamposFeriasModal();
@@ -3593,6 +3624,7 @@
             document.getElementById('editColabAtivo').value = c.ativo !== false ? 'true' : 'false';
             document.getElementById('editColabEmFerias').checked = Boolean(c.em_ferias || c.em_ferias_hoje);
             document.getElementById('editColabDispensadoPonto').checked = Boolean(c.dispensado_ponto);
+            document.getElementById('editColabSemAlmoco').checked = Boolean(c.sem_almoco);
             document.getElementById('editColabFeriasInicio').value = c.ferias_inicio || c.ferias_info?.inicio || '';
             document.getElementById('editColabFeriasFim').value = c.ferias_fim || c.ferias_info?.fim || '';
             toggleCamposFeriasModal();
@@ -3630,6 +3662,7 @@
             const ferias_inicio = document.getElementById('editColabFeriasInicio').value;
             const ferias_fim = document.getElementById('editColabFeriasFim').value;
             const dispensado_ponto = document.getElementById('editColabDispensadoPonto').checked;
+            const sem_almoco = document.getElementById('editColabSemAlmoco').checked;
             const nova_senha = document.getElementById('editColabNovaSenha').value.trim();
 
             try {
@@ -3653,6 +3686,7 @@
                         ferias_inicio,
                         ferias_fim,
                         dispensado_ponto,
+                        sem_almoco,
                         nova_senha
                     })
                 });
