@@ -12,17 +12,95 @@ try {
 
 const app = express();
 const PORT = process.env.PORT || 3060;
-const APP_VERSION = '2026.12.01-v7';
+const APP_VERSION = '2026.12.01-v8';
 
 app.use(cors());
-app.use(express.json({ limit: '15mb' }));
+app.use(express.json({ limit: '25mb' }));
 app.use(express.static(path.join(__dirname, '..', 'public'), {
     setHeaders: (res, filePath) => {
         if (filePath.endsWith('index.html') || filePath.endsWith('service-worker.js') || filePath.endsWith('manifest.json')) {
-            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            res.setHeader('Cache-Control', 'no-cache, must-revalidate');
         }
     }
 }));
+
+// ========================================================
+// SERVIÇO DE ANEXOS PERMANENTES (LOCAL + CLOUD DB)
+// ========================================================
+function getMimeTypeByExt(filename) {
+    const ext = path.extname(String(filename || '')).toLowerCase();
+    const map = {
+        '.pdf': 'application/pdf',
+        '.png': 'image/png',
+        '.jpg': 'image/jpeg',
+        '.jpeg': 'image/jpeg',
+        '.webp': 'image/webp',
+        '.gif': 'image/gif',
+        '.svg': 'image/svg+xml',
+        '.txt': 'text/plain; charset=utf-8',
+        '.doc': 'application/msword',
+        '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        '.xls': 'application/vnd.ms-excel',
+        '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    };
+    return map[ext] || 'application/octet-stream';
+}
+
+function getExtByMime(mime) {
+    const m = String(mime || '').toLowerCase();
+    if (m.includes('pdf')) return '.pdf';
+    if (m.includes('png')) return '.png';
+    if (m.includes('jpeg') || m.includes('jpg')) return '.jpg';
+    if (m.includes('webp')) return '.webp';
+    if (m.includes('gif')) return '.gif';
+    return '';
+}
+
+function parseBase64Attachment(dataUrl, originalName, prefix = 'doc') {
+    if (!dataUrl || typeof dataUrl !== 'string') return null;
+    const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/s);
+    const mime = match ? match[1] : '';
+    const rawBase64 = match ? match[2] : dataUrl.replace(/^data:[^,]+,/, '');
+    const buffer = Buffer.from(rawBase64, 'base64');
+    if (!buffer || buffer.length === 0) return null;
+
+    let cleanOrig = path.basename(String(originalName || '')).replace(/[^a-zA-Z0-9._-]/g, '_');
+    if (!cleanOrig || cleanOrig === '_') {
+        cleanOrig = `${prefix}${getExtByMime(mime) || '.pdf'}`;
+    } else if (!path.extname(cleanOrig) && getExtByMime(mime)) {
+        cleanOrig += getExtByMime(mime);
+    }
+    const storedName = `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}_${cleanOrig}`;
+    return { buffer, storedName, cleanOrig, mime: mime || getMimeTypeByExt(cleanOrig) };
+}
+
+app.get('/api/anexos/:filename', async (req, res) => {
+    try {
+        const safeName = path.basename(String(req.params.filename || '')).replace(/[^a-zA-Z0-9._-]/g, '_');
+        if (!safeName) return res.status(400).send('Arquivo inválido.');
+
+        let buf = await db.loadAttachment(safeName);
+        if (!buf) {
+            const folhaFallback = path.join(__dirname, '..', 'public', 'folhas_pdf', safeName);
+            if (fs.existsSync(folhaFallback)) {
+                buf = fs.readFileSync(folhaFallback);
+            }
+        }
+        if (!buf) {
+            return res.status(404).send('Documento não encontrado. Caso seja um envio antigo sem arquivo, solicite ao RH anexar novamente.');
+        }
+
+        const mime = getMimeTypeByExt(safeName);
+        const disposition = req.query.download === '1' ? 'attachment' : 'inline';
+        res.setHeader('Content-Type', mime);
+        res.setHeader('Content-Disposition', `${disposition}; filename="${safeName}"`);
+        res.setHeader('Cache-Control', 'private, max-age=3600');
+        return res.send(buf);
+    } catch (e) {
+        console.error('[ANEXO] Erro ao servir arquivo:', e.message);
+        return res.status(500).send('Erro ao abrir documento.');
+    }
+});
 
 // ========================================================
 // CONFIGURAÇÃO WEB PUSH (VAPID) + TEMPO REAL (SSE)
@@ -986,11 +1064,28 @@ app.post('/api/colaborador/solicitar-ferias', (req, res) => {
 });
 
 // 6. Módulo Atestados Médicos
-app.post('/api/colaborador/atestado', (req, res) => {
+app.post('/api/colaborador/atestado', async (req, res) => {
     const { colaborador_id, data_inicio, dias, motivo, anexo_base64, nome_arquivo } = req.body;
     const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
     if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
     if (colab.ativo === false) return res.status(403).json({ error: '⛔ Usuário desativado pelo RH.' });
+
+    let arquivo_nome = nome_arquivo || 'atestado_medico.pdf';
+    let arquivo_url = null;
+    let arquivo_armazenado = null;
+
+    if (anexo_base64) {
+        try {
+            const parsed = parseBase64Attachment(anexo_base64, nome_arquivo, 'atestado');
+            if (parsed) {
+                arquivo_armazenado = await db.saveAttachment(parsed.storedName, parsed.buffer);
+                arquivo_nome = parsed.cleanOrig;
+                arquivo_url = `/api/anexos/${arquivo_armazenado}`;
+            }
+        } catch (err) {
+            console.error('[ATESTADO] Erro ao salvar anexo:', err.message);
+        }
+    }
 
     const atestado = {
         id: `atest_${Date.now()}`,
@@ -999,7 +1094,9 @@ app.post('/api/colaborador/atestado', (req, res) => {
         data_inicio,
         dias: dias || 1,
         motivo,
-        arquivo_nome: nome_arquivo || 'atestado_medico.pdf',
+        arquivo_nome,
+        arquivo_armazenado,
+        arquivo_url,
         status: 'Pendente de Análise',
         enviado_em: getBrasiliaDateTime().dataBR
     };
@@ -1354,43 +1451,150 @@ app.post('/api/rh/responder-atestado', (req, res) => {
     res.json({ success: true, atestado: item });
 });
 
-// 12. RH - Anexar Holerite / Certificado / Documento
-app.post('/api/rh/anexar-documento', (req, res) => {
-    const { tipo_doc, colaborador_id, titulo, competencia, carga_horaria, data_emissao } = req.body;
+// 12. RH - Anexar / Listar / Atualizar / Excluir Holerite, Certificado ou Documento
+app.post('/api/rh/anexar-documento', async (req, res) => {
+    const { tipo_doc, colaborador_id, titulo, competencia, carga_horaria, data_emissao, arquivo_nome, arquivo_base64 } = req.body;
     const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
     if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
 
     const dataHoje = getBrasiliaDateTime().dataBR;
+    let storedName = null;
+    let arquivoUrl = null;
+    let nomeFinal = arquivo_nome || null;
 
+    if (arquivo_base64) {
+        try {
+            const parsed = parseBase64Attachment(arquivo_base64, arquivo_nome || `${titulo || tipo_doc}.pdf`, tipo_doc || 'doc');
+            if (parsed) {
+                storedName = await db.saveAttachment(parsed.storedName, parsed.buffer);
+                nomeFinal = parsed.cleanOrig;
+                arquivoUrl = `/api/anexos/${storedName}`;
+            }
+        } catch (err) {
+            console.error('[RH DOC] Erro ao salvar arquivo anexado:', err.message);
+            return res.status(500).json({ error: 'Erro ao salvar o arquivo anexado.' });
+        }
+    }
+
+    let criado = null;
     if (tipo_doc === 'holerite') {
-        db.data.holerites.unshift({
+        criado = {
             id: `hol_${Date.now()}`,
             colaborador_id,
             competencia: competencia || 'Mês Atual',
-            titulo: titulo || `Holerite ${competencia}`,
+            titulo: titulo || `Holerite ${competencia || ''}`.trim(),
             data_envio: dataHoje,
+            data_disponibilizado: dataHoje,
+            arquivo_nome: nomeFinal,
+            arquivo_armazenado: storedName,
+            arquivo_url: arquivoUrl,
             assinado: false
-        });
+        };
+        db.data.holerites.unshift(criado);
     } else if (tipo_doc === 'certificado') {
-        db.data.certificados.unshift({
+        criado = {
             id: `cert_${Date.now()}`,
             colaborador_id,
             titulo: titulo || 'Certificado de Treinamento',
-            carga_horaria: carga_horaria || '8h',
-            data_emissao: data_emissao || dataHoje
-        });
+            carga_horaria: carga_horaria || '',
+            data_emissao: data_emissao || dataHoje,
+            data_disponibilizado: dataHoje,
+            arquivo_nome: nomeFinal,
+            arquivo_armazenado: storedName,
+            arquivo_url: arquivoUrl
+        };
+        db.data.certificados.unshift(criado);
     } else if (tipo_doc === 'documento') {
-        db.data.documentos_assinados.unshift({
+        criado = {
             id: `doc_${Date.now()}`,
             colaborador_id,
             titulo: titulo || 'Documento / Termo Assinado',
             data_assinatura: dataHoje,
+            data_disponibilizado: dataHoje,
+            arquivo_nome: nomeFinal,
+            arquivo_armazenado: storedName,
+            arquivo_url: arquivoUrl,
             status: 'Válido'
-        });
+        };
+        db.data.documentos_assinados.unshift(criado);
+    } else {
+        return res.status(400).json({ error: 'Tipo de documento inválido.' });
     }
 
     db.save();
-    res.json({ success: true, mensagem: 'Documento anexado com sucesso!' });
+
+    criarENotificar({
+        destinatario_id: colab.id,
+        tipo: 'documento',
+        titulo: '📄 Novo Documento Disponível',
+        mensagem: `O RH disponibilizou "${criado.titulo}" na sua área de documentos.`,
+        meta: { tipo_doc, documento_id: criado.id }
+    });
+
+    res.json({ success: true, documento: criado, mensagem: 'Documento anexado e disponibilizado com sucesso!' });
+});
+
+app.get('/api/rh/documentos', (req, res) => {
+    const colabMap = new Map((db.data.colaboradores || []).map(c => [c.id, c.nome]));
+    const mapItem = (tipo_doc, item) => ({
+        ...item,
+        tipo_doc,
+        colaborador_nome: colabMap.get(item.colaborador_id) || item.colaborador_id
+    });
+    const todos = [
+        ...(db.data.holerites || []).map(i => mapItem('holerite', i)),
+        ...(db.data.certificados || []).map(i => mapItem('certificado', i)),
+        ...(db.data.documentos_assinados || []).map(i => mapItem('documento', i))
+    ];
+    res.json(todos);
+});
+
+app.post('/api/rh/documento/:tipo/:id/arquivo', async (req, res) => {
+    const { tipo, id } = req.params;
+    const { arquivo_nome, arquivo_base64 } = req.body;
+    if (!arquivo_base64) return res.status(400).json({ error: 'Selecione um arquivo para enviar.' });
+
+    const list = tipo === 'holerite' ? db.data.holerites
+        : tipo === 'certificado' ? db.data.certificados
+        : tipo === 'documento' ? db.data.documentos_assinados : null;
+    if (!list) return res.status(400).json({ error: 'Tipo inválido.' });
+
+    const item = list.find(d => d.id === id);
+    if (!item) return res.status(404).json({ error: 'Documento não encontrado.' });
+
+    try {
+        const parsed = parseBase64Attachment(arquivo_base64, arquivo_nome || `${item.titulo || tipo}.pdf`, tipo);
+        if (!parsed) return res.status(400).json({ error: 'Arquivo inválido.' });
+        if (item.arquivo_armazenado) {
+            db.deleteAttachment(item.arquivo_armazenado).catch(() => {});
+        }
+        const storedName = await db.saveAttachment(parsed.storedName, parsed.buffer);
+        item.arquivo_nome = parsed.cleanOrig;
+        item.arquivo_armazenado = storedName;
+        item.arquivo_url = `/api/anexos/${storedName}`;
+        db.save();
+        return res.json({ success: true, documento: item, mensagem: 'Arquivo atualizado com sucesso!' });
+    } catch (e) {
+        return res.status(500).json({ error: 'Erro ao salvar arquivo.' });
+    }
+});
+
+app.delete('/api/rh/documento/:tipo/:id', async (req, res) => {
+    const { tipo, id } = req.params;
+    const list = tipo === 'holerite' ? db.data.holerites
+        : tipo === 'certificado' ? db.data.certificados
+        : tipo === 'documento' ? db.data.documentos_assinados : null;
+    if (!list) return res.status(400).json({ error: 'Tipo inválido.' });
+
+    const idx = list.findIndex(d => d.id === id);
+    if (idx === -1) return res.status(404).json({ error: 'Documento não encontrado.' });
+
+    const [removed] = list.splice(idx, 1);
+    if (removed && removed.arquivo_armazenado) {
+        db.deleteAttachment(removed.arquivo_armazenado).catch(() => {});
+    }
+    db.save();
+    return res.json({ success: true, mensagem: 'Documento removido com sucesso!' });
 });
 
 // ========================================================
@@ -1413,7 +1617,7 @@ app.get('/api/folhas-ponto', (req, res) => {
     res.json(list);
 });
 
-app.post('/api/rh/anexar-folha-ponto', (req, res) => {
+app.post('/api/rh/anexar-folha-ponto', async (req, res) => {
     const { colaborador_id, mes, ano, tipo, titulo, arquivo_nome, arquivo_base64, enviado_por } = req.body;
     if (!colaborador_id) return res.status(400).json({ error: 'Colaborador não informado.' });
     if (!arquivo_base64 && !arquivo_nome) return res.status(400).json({ error: 'Arquivo obrigatório.' });
@@ -1433,10 +1637,17 @@ app.post('/api/rh/anexar-folha-ponto', (req, res) => {
     const folhasDir = path.join(__dirname, '..', 'public', 'folhas_pdf');
     if (!fs.existsSync(folhasDir)) fs.mkdirSync(folhasDir, { recursive: true });
 
+    let arquivoUrl = `/folhas_pdf/${filename}`;
+    let storedName = null;
+
     if (arquivo_base64) {
-        const base64Data = arquivo_base64.replace(/^data:([A-Za-z-+\/]+);base64,/, '');
-        const targetFile = path.join(folhasDir, filename);
-        fs.writeFileSync(targetFile, Buffer.from(base64Data, 'base64'));
+        const parsed = parseBase64Attachment(arquivo_base64, filename, 'folha');
+        if (parsed) {
+            const targetFile = path.join(folhasDir, filename);
+            fs.writeFileSync(targetFile, parsed.buffer);
+            storedName = await db.saveAttachment(parsed.storedName, parsed.buffer);
+            arquivoUrl = `/api/anexos/${storedName}`;
+        }
     }
 
     const novaFolha = {
@@ -1450,7 +1661,8 @@ app.post('/api/rh/anexar-folha-ponto', (req, res) => {
         tipo: tipo || 'Folha de Ponto Oficial',
         titulo: titulo || `Folha de Ponto - ${compStr}`,
         arquivo_nome: filename,
-        arquivo_url: `/folhas_pdf/${filename}`,
+        arquivo_armazenado: storedName,
+        arquivo_url: arquivoUrl,
         enviado_em: getBrasiliaDateTime().dataBR + ' ' + getBrasiliaDateTime().hora,
         enviado_por: enviado_por || 'Gestão RH'
     };
@@ -1469,6 +1681,9 @@ app.delete('/api/rh/folha-ponto/:id', (req, res) => {
     if (idx === -1) return res.status(404).json({ error: 'Folha não encontrada.' });
 
     const removida = db.data.folhas_ponto.splice(idx, 1)[0];
+    if (removida && removida.arquivo_armazenado) {
+        db.deleteAttachment(removida.arquivo_armazenado).catch(() => {});
+    }
     db.save();
     res.json({ success: true, removida, mensagem: 'Folha de ponto excluída com sucesso!' });
 });

@@ -1,11 +1,11 @@
-const CACHE_NAME = 'b2-ponto-v3';
+const CACHE_NAME = 'b2-ponto-v4';
 const urlsToCache = [
   '/',
   '/index.html',
-  '/manifest.json?v=20261201',
-  '/icon-192.png?v=20261201',
-  '/icon-512.png?v=20261201',
-  '/apple-touch-icon.png?v=20261201',
+  '/manifest.json',
+  '/icon-b2-192.png',
+  '/icon-b2-512.png',
+  '/apple-touch-icon-b2.png',
   '/logo_icone.png',
   '/logo_vertical.png'
 ];
@@ -35,7 +35,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = event.request.url;
-  // Nunca faz cache de chamadas de API ou SSE
+  // Nunca faz cache de chamadas de API, anexos ou SSE
   if (url.includes('/api/')) {
     return;
   }
@@ -78,8 +78,8 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: payload.body,
-    icon: '/icon-192.png?v=20261201',
-    badge: '/icon-192.png?v=20261201',
+    icon: '/icon-b2-192.png',
+    badge: '/icon-b2-192.png',
     tag: payload.tag || 'b2-ponto-notif',
     renotify: true,
     vibrate: [200, 100, 200],

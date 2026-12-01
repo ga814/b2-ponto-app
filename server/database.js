@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const https = require('https');
 
 const DB_PATH = path.join(__dirname, '..', 'data', 'ponto_database.json');
+const ANEXOS_DIR = path.join(__dirname, '..', 'data', 'anexos');
 
 function getDefaultData() {
     const colabs = [
@@ -72,7 +73,7 @@ function githubRequest(method, apiPath, token, bodyObj = null) {
             path: apiPath,
             method,
             headers,
-            timeout: 15000
+            timeout: 30000
         }, res => {
             let data = '';
             res.on('data', chunk => data += chunk);
@@ -245,6 +246,95 @@ class Database {
     generateHash(data) {
         const str = `${data.colaborador_id}|${data.data}|${data.horario}|${data.tipo}|${data.latitude || ''}|${data.longitude || ''}|${Date.now()}`;
         return crypto.createHash('sha256').update(str).digest('hex').toUpperCase();
+    }
+
+    async saveAttachment(storedName, buffer) {
+        const safeName = path.basename(String(storedName || '')).replace(/[^a-zA-Z0-9._-]/g, '_');
+        if (!safeName) throw new Error('Nome de arquivo inválido.');
+        if (!fs.existsSync(ANEXOS_DIR)) fs.mkdirSync(ANEXOS_DIR, { recursive: true });
+        fs.writeFileSync(path.join(ANEXOS_DIR, safeName), buffer);
+
+        const cfg = this.getCloudConfig();
+        if (cfg) {
+            try {
+                const cloudPath = `/repos/${cfg.repo}/contents/anexos/${encodeURIComponent(safeName)}`;
+                let existingSha = null;
+                const check = await githubRequest('GET', cloudPath, cfg.token);
+                if (check.status === 200 && check.data && check.data.sha) {
+                    existingSha = check.data.sha;
+                }
+                const body = {
+                    message: `anexo: ${safeName}`,
+                    content: buffer.toString('base64')
+                };
+                if (existingSha) body.sha = existingSha;
+                const putRes = await githubRequest('PUT', cloudPath, cfg.token, body);
+                if (putRes.status !== 200 && putRes.status !== 201) {
+                    console.warn('[CLOUD ANEXO] Falha ao enviar anexo para nuvem:', safeName, putRes.status, putRes.data?.message || '');
+                }
+            } catch (e) {
+                console.error('[CLOUD ANEXO] Exceção ao enviar anexo para nuvem:', safeName, e.message);
+            }
+        }
+        return safeName;
+    }
+
+    async loadAttachment(storedName) {
+        const safeName = path.basename(String(storedName || '')).replace(/[^a-zA-Z0-9._-]/g, '_');
+        if (!safeName) return null;
+        const localPath = path.join(ANEXOS_DIR, safeName);
+        if (fs.existsSync(localPath)) {
+            return fs.readFileSync(localPath);
+        }
+
+        const cfg = this.getCloudConfig();
+        if (!cfg) return null;
+
+        try {
+            const cloudPath = `/repos/${cfg.repo}/contents/anexos/${encodeURIComponent(safeName)}`;
+            const res = await githubRequest('GET', cloudPath, cfg.token);
+            if (res.status === 200 && res.data) {
+                let b64 = res.data.content ? res.data.content.replace(/\n/g, '') : '';
+                if (!b64 && res.data.sha) {
+                    // Arquivos > 1MB na API do GitHub precisam ser buscados via Git Blobs API
+                    const blobRes = await githubRequest('GET', `/repos/${cfg.repo}/git/blobs/${res.data.sha}`, cfg.token);
+                    if (blobRes.status === 200 && blobRes.data && blobRes.data.content) {
+                        b64 = blobRes.data.content.replace(/\n/g, '');
+                    }
+                }
+                if (b64) {
+                    const buf = Buffer.from(b64, 'base64');
+                    if (!fs.existsSync(ANEXOS_DIR)) fs.mkdirSync(ANEXOS_DIR, { recursive: true });
+                    fs.writeFileSync(localPath, buf);
+                    return buf;
+                }
+            }
+        } catch (e) {
+            console.error('[CLOUD ANEXO] Erro ao baixar anexo da nuvem:', safeName, e.message);
+        }
+        return null;
+    }
+
+    async deleteAttachment(storedName) {
+        const safeName = path.basename(String(storedName || '')).replace(/[^a-zA-Z0-9._-]/g, '_');
+        if (!safeName) return;
+        const localPath = path.join(ANEXOS_DIR, safeName);
+        try { if (fs.existsSync(localPath)) fs.unlinkSync(localPath); } catch {}
+
+        const cfg = this.getCloudConfig();
+        if (!cfg) return;
+        try {
+            const cloudPath = `/repos/${cfg.repo}/contents/anexos/${encodeURIComponent(safeName)}`;
+            const check = await githubRequest('GET', cloudPath, cfg.token);
+            if (check.status === 200 && check.data && check.data.sha) {
+                await githubRequest('DELETE', cloudPath, cfg.token, {
+                    message: `delete anexo: ${safeName}`,
+                    sha: check.data.sha
+                });
+            }
+        } catch (e) {
+            console.warn('[CLOUD ANEXO] Erro ao remover anexo da nuvem:', safeName, e.message);
+        }
     }
 }
 
