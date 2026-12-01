@@ -1021,6 +1021,17 @@
                                 </div>
                             </button>
 
+                            <!-- 3.5 Atualizar Meus Dados -->
+                            <button onclick="abrirModalAtualizacaoCadastral(true)" class="bg-slate-900 hover:bg-slate-800/90 p-3.5 rounded-2xl border border-slate-700/80 text-left transition flex flex-col justify-between group active:scale-95 shadow-sm">
+                                <div class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 flex items-center justify-center mb-2 group-hover:scale-105 transition">
+                                    <i data-lucide="user-pen" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <span class="font-bold text-xs text-white block">Meus Dados</span>
+                                    <span class="text-[10px] text-slate-400">Atualizar Cadastro</span>
+                                </div>
+                            </button>
+
                             <!-- 4. Treinamentos & Certificados -->
                             <button onclick="abrirModalDocumentos('certificados')" class="bg-slate-900 hover:bg-slate-800/90 p-3.5 rounded-2xl border border-slate-700/80 text-left transition flex flex-col justify-between group active:scale-95 shadow-sm">
                                 <div class="w-8 h-8 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mb-2 group-hover:scale-105 transition">
@@ -1380,7 +1391,10 @@
     <!-- MODAL 1: ATUALIZAÇÃO CADASTRAL OBRIGATÓRIA               -->
     <!-- ======================================================== -->
     <div id="modalAtualizacaoCadastral" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-800 rounded-3xl max-w-sm w-full p-6 border border-orange-500/50 shadow-2xl text-white space-y-4">
+        <div class="relative bg-slate-800 rounded-3xl max-w-sm w-full p-6 border border-slate-600 shadow-2xl text-white space-y-4">
+            <button id="btnFecharModalCad" type="button" onclick="fecharModalAtualizacaoCadastral()" class="hidden absolute top-4 right-4 text-slate-400 hover:text-white p-1">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
             <div class="text-center">
                 <div class="w-12 h-12 rounded-2xl bg-orange-500/20 text-orange-400 mx-auto flex items-center justify-center mb-2">
                     <i data-lucide="contact" class="w-6 h-6"></i>
@@ -2389,12 +2403,21 @@
         // ========================================================
         // ATUALIZAÇÃO CADASTRAL OBRIGATÓRIA (NASCIMENTO, TELEFONE, EMAIL)
         // ========================================================
-        function abrirModalAtualizacaoCadastral() {
+        function abrirModalAtualizacaoCadastral(podeFechar = false) {
             document.getElementById('cadNascimento').value = currentUser.data_nascimento || '';
             document.getElementById('cadTelefone').value = currentUser.telefone || '';
             document.getElementById('cadEmail').value = currentUser.email || '';
+            const btnClose = document.getElementById('btnFecharModalCad');
+            if (btnClose) {
+                if (podeFechar) btnClose.classList.remove('hidden');
+                else btnClose.classList.add('hidden');
+            }
             document.getElementById('modalAtualizacaoCadastral').classList.remove('hidden');
             lucide.createIcons();
+        }
+
+        function fecharModalAtualizacaoCadastral() {
+            document.getElementById('modalAtualizacaoCadastral').classList.add('hidden');
         }
 
         async function handleSalvarAtualizacaoCadastral(e) {
@@ -3527,7 +3550,13 @@
                                     <i data-lucide="${c.dados_atualizados ? 'check-circle-2' : 'clock'}" class="w-3.5 h-3.5"></i>
                                     <span>${c.dados_atualizados ? 'Cadastro Confirmado' : 'Pendente de Atualização'}</span>
                                 </div>
-                                <span class="text-[9px] opacity-80">${c.atualizado_em ? 'Atualizado em ' + c.atualizado_em : 'Aguardando login'}</span>
+                                <span class="text-[9px] opacity-90 font-semibold">${
+                                    c.atualizado_pelo_colaborador_em
+                                        ? 'Dados atualizados em ' + c.atualizado_pelo_colaborador_em
+                                        : (c.dados_atualizados
+                                            ? (c.confirmado_por_rh ? 'Confirmado pelo RH em ' + (c.atualizado_em || '') : 'Atualizado em ' + (c.atualizado_em || ''))
+                                            : 'Aguardando preenchimento')
+                                }</span>
                             </div>
                         `}
 

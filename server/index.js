@@ -12,7 +12,7 @@ try {
 
 const app = express();
 const PORT = process.env.PORT || 3060;
-const APP_VERSION = '2026.12.01-v5';
+const APP_VERSION = '2026.12.01-v6';
 
 app.use(cors());
 app.use(express.json({ limit: '15mb' }));
@@ -503,10 +503,23 @@ app.post('/api/colaborador/atualizar-cadastro', (req, res) => {
     if (data_nascimento) user.data_nascimento = data_nascimento;
     if (telefone) user.telefone = telefone.trim();
     if (email) user.email = email.trim();
+    const { dataBR, hora } = getBrasiliaDateTime();
+    const carimbo = `${dataBR} às ${hora.slice(0, 5)}`;
     user.dados_atualizados = true;
-    user.atualizado_em = getBrasiliaDateTime().dataBR;
+    user.atualizado_em = carimbo;
+    user.atualizado_pelo_colaborador = true;
+    user.atualizado_pelo_colaborador_em = carimbo;
 
     db.save();
+
+    criarENotificar({
+        destinatario_id: 'admin',
+        tipo: 'cadastro',
+        titulo: '📝 Dados Atualizados pelo Colaborador',
+        mensagem: `${user.nome} atualizou os dados cadastrais em ${carimbo}.`,
+        meta: { colaborador_id: user.id, atualizado_em: carimbo }
+    });
+    broadcastEvent('colaborador_atualizado', { colaborador_id: user.id }, 'all');
 
     const { senha: _, ...safeUser } = user;
     res.json({ 
@@ -1690,6 +1703,23 @@ app.post('/api/gestao/colaborador/salvar', (req, res) => {
         };
         db.data.colaboradores.push(novoColab);
         colab = novoColab;
+    }
+
+    // Se o RH preencheu todos os dados principais (nome, CPF, telefone, email e nascimento),
+    // marca automaticamente como Cadastro Confirmado!
+    const cadastroCompleto = Boolean(
+        colab.nome && colab.nome.trim() &&
+        colab.cpf && colab.cpf.trim() &&
+        colab.telefone && colab.telefone.trim() &&
+        colab.email && colab.email.trim() &&
+        colab.data_nascimento && colab.data_nascimento.trim()
+    );
+    if (cadastroCompleto) {
+        colab.dados_atualizados = true;
+        if (!colab.atualizado_em) {
+            colab.atualizado_em = getBrasiliaDateTime().dataBR;
+        }
+        colab.confirmado_por_rh = true;
     }
 
     db.save();
