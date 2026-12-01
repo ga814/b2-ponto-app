@@ -8339,5 +8339,12 @@
       "enviado_em": "30/11/2026 11:32",
       "enviado_por": "Gestão RH"
     }
-  ]
+  ],
+  "notificacoes": [],
+  "push_subscriptions": [],
+  "alertas_enviados_dia": {},
+  "vapid_keys": {
+    "publicKey": "BE4uYzGVOFPVUAbs_TynYwBPmsIz-3gh3LYwPD0dm2CdHdDs1d4h0hkQAIHzq6AV01b1wmNe0TMpsHPhiFOM4UY",
+    "privateKey": "TnGZtansWcsGbGNcs_UChSqYCh2SRuAzDeVnlpy1XHw"
+  }
 }

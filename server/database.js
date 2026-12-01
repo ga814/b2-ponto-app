@@ -72,6 +72,10 @@ class Database {
                 if (!this.data.holerites) this.data.holerites = [];
                 if (!this.data.certificados) this.data.certificados = [];
                 if (!this.data.documentos_assinados) this.data.documentos_assinados = [];
+                if (!this.data.notificacoes) this.data.notificacoes = [];
+                if (!this.data.push_subscriptions) this.data.push_subscriptions = [];
+                if (!this.data.alertas_enviados_dia) this.data.alertas_enviados_dia = {};
+                if (!this.data.folhas_ponto) this.data.folhas_ponto = [];
             } else {
                 this.data = getDefaultData();
                 this.save();

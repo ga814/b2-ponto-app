@@ -3,13 +3,132 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 const db = require('./database');
+let webpush = null;
+try {
+    webpush = require('web-push');
+} catch (e) {
+    console.warn('[WEB-PUSH] Pacote web-push não disponível:', e.message);
+}
 
 const app = express();
 const PORT = process.env.PORT || 3060;
+const APP_VERSION = '2026.12.01-v3';
 
 app.use(cors());
 app.use(express.json({ limit: '15mb' }));
-app.use(express.static(path.join(__dirname, '..', 'public')));
+app.use(express.static(path.join(__dirname, '..', 'public'), {
+    setHeaders: (res, filePath) => {
+        if (filePath.endsWith('index.html') || filePath.endsWith('service-worker.js')) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        }
+    }
+}));
+
+// ========================================================
+// CONFIGURAÇÃO WEB PUSH (VAPID) + TEMPO REAL (SSE)
+// ========================================================
+let vapidKeys = null;
+if (webpush) {
+    try {
+        if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+            vapidKeys = {
+                publicKey: process.env.VAPID_PUBLIC_KEY,
+                privateKey: process.env.VAPID_PRIVATE_KEY
+            };
+        } else if (db.data.vapid_keys && db.data.vapid_keys.publicKey && db.data.vapid_keys.privateKey) {
+            vapidKeys = db.data.vapid_keys;
+        } else {
+            vapidKeys = webpush.generateVAPIDKeys();
+            db.data.vapid_keys = vapidKeys;
+            db.save();
+        }
+        webpush.setVapidDetails('mailto:rh@b2energiasolar.com.br', vapidKeys.publicKey, vapidKeys.privateKey);
+    } catch (e) {
+        console.warn('[WEB-PUSH] Erro ao configurar VAPID:', e.message);
+    }
+}
+
+const sseClients = new Set();
+
+function broadcastEvent(eventType, payload = {}, target = 'all') {
+    const msg = `event: ${eventType}\ndata: ${JSON.stringify({ ...payload, ts: Date.now() })}\n\n`;
+    for (const client of sseClients) {
+        try {
+            const match =
+                target === 'all' ||
+                (target === 'admin' && client.perfil === 'admin') ||
+                (client.colaborador_id === target);
+            if (match) {
+                client.res.write(msg);
+            }
+        } catch (e) {
+            sseClients.delete(client);
+        }
+    }
+}
+
+async function enviarWebPush(destinatarioId, payload) {
+    if (!webpush || !vapidKeys) return;
+    if (!db.data.push_subscriptions || db.data.push_subscriptions.length === 0) return;
+
+    const alvos = db.data.push_subscriptions.filter(sub => {
+        if (destinatarioId === 'admin') return sub.perfil === 'admin';
+        return sub.colaborador_id === destinatarioId;
+    });
+
+    if (alvos.length === 0) return;
+
+    const jsonPayload = JSON.stringify({
+        title: payload.titulo || 'B2 Ponto',
+        body: payload.mensagem || '',
+        tag: payload.tag || payload.tipo || 'b2-ponto',
+        url: '/',
+        requireInteraction: true
+    });
+
+    const invalidEndpoints = new Set();
+    await Promise.all(alvos.map(async (item) => {
+        try {
+            await webpush.sendNotification(item.subscription, jsonPayload);
+        } catch (err) {
+            if (err.statusCode === 404 || err.statusCode === 410) {
+                invalidEndpoints.add(item.subscription.endpoint);
+            }
+        }
+    }));
+
+    if (invalidEndpoints.size > 0) {
+        db.data.push_subscriptions = db.data.push_subscriptions.filter(
+            s => !invalidEndpoints.has(s.subscription?.endpoint)
+        );
+        db.save();
+    }
+}
+
+function criarENotificar({ destinatario_id, tipo, titulo, mensagem, meta = {} }) {
+    if (!db.data.notificacoes) db.data.notificacoes = [];
+    const { dataBR, hora, timestamp } = getBrasiliaDateTime();
+    const notif = {
+        id: `notif_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        destinatario_id, // 'admin' ou colaborador_id
+        tipo: tipo || 'sistema',
+        titulo,
+        mensagem,
+        lida: false,
+        criada_em: `${dataBR} às ${hora.slice(0, 5)}`,
+        criado_em_iso: timestamp,
+        meta
+    };
+    db.data.notificacoes.unshift(notif);
+    if (db.data.notificacoes.length > 250) {
+        db.data.notificacoes = db.data.notificacoes.slice(0, 250);
+    }
+    db.save();
+
+    broadcastEvent('notificacao', notif, destinatario_id);
+    enviarWebPush(destinatario_id, { titulo, mensagem, tipo, tag: notif.id }).catch(() => {});
+    return notif;
+}
 
 // Helpers de Data e Hora no fuso de Brasília
 function getBrasiliaDateTime() {
@@ -25,9 +144,267 @@ function getBrasiliaDateTime() {
     const dataISO = `${year}-${month}-${day}`;
     const dataBR = `${day}/${month}/${year}`;
     const hora = formatterTime.format(now);
+    const diaSemanaNum = new Date(`${dataISO}T12:00:00`).getDay(); // 0=Dom .. 6=Sáb
 
-    return { dataISO, dataBR, hora, timestamp: now.toISOString(), now };
+    return { dataISO, dataBR, hora, diaSemanaNum, timestamp: now.toISOString(), now };
 }
+
+function formatDateBR(iso) {
+    if (!iso || typeof iso !== 'string') return '';
+    const p = iso.split('-');
+    if (p.length !== 3) return iso;
+    return `${p[2]}/${p[1]}/${p[0]}`;
+}
+
+function addDaysISO(iso, days) {
+    const dt = new Date(`${iso}T12:00:00`);
+    dt.setDate(dt.getDate() + (Number(days) || 0));
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const d = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+// Verifica se o colaborador está em período de férias na data informada (manual OU férias aprovadas)
+function verificarFeriasAtivas(colab, dataISO) {
+    if (!colab) return { emFerias: false };
+
+    // 1. Bloqueio manual pelo RH no cadastro do colaborador
+    if (colab.em_ferias) {
+        const ini = colab.ferias_inicio || null;
+        const fim = colab.ferias_fim || null;
+        const dentroPeriodo = (!ini && !fim) || ((!ini || dataISO >= ini) && (!fim || dataISO <= fim));
+        if (dentroPeriodo) {
+            return {
+                emFerias: true,
+                inicio: ini,
+                fim: fim,
+                inicioBR: formatDateBR(ini),
+                fimBR: formatDateBR(fim),
+                origem: 'rh_manual'
+            };
+        }
+    }
+
+    // 2. Solicitação de férias aprovada pelo RH
+    const feriasAprovadas = (db.data.ferias_solicitacoes || []).filter(f => {
+        const st = (f.status || '').toLowerCase();
+        return f.colaborador_id === colab.id && (st === 'aprovada' || st === 'aprovado');
+    });
+
+    for (const f of feriasAprovadas) {
+        if (!f.data_inicio) continue;
+        const fim = f.data_fim || addDaysISO(f.data_inicio, Math.max(0, (parseInt(f.dias) || 30) - 1));
+        if (dataISO >= f.data_inicio && dataISO <= fim) {
+            return {
+                emFerias: true,
+                inicio: f.data_inicio,
+                fim,
+                inicioBR: formatDateBR(f.data_inicio),
+                fimBR: formatDateBR(fim),
+                origem: 'solicitacao_aprovada'
+            };
+        }
+    }
+
+    return { emFerias: false };
+}
+
+function getHorarioPrevistoDia(colab, diaSemanaNum) {
+    const isSexta = diaSemanaNum === 5;
+    const hObj = isSexta
+        ? (colab?.horario_trabalho?.sexta || {})
+        : (colab?.horario_trabalho?.segunda_a_quinta || {});
+    return {
+        entrada: hObj.entrada || '08:00',
+        saida_final: hObj.saida_final || (isSexta ? '17:00' : '18:00')
+    };
+}
+
+// Verifica se há ponto obrigatório atrasado/pendente para o colaborador hoje
+function verificarPendenciasObrigatorias(colab, dataISO, hora, diaSemanaNum) {
+    if (!colab || colab.ativo === false) return null;
+    if (diaSemanaNum === 0 || diaSemanaNum === 6) return null; // Fim de semana
+    const ferias = verificarFeriasAtivas(colab, dataISO);
+    if (ferias.emFerias) return null;
+
+    const pontosHoje = (db.data.pontos || [])
+        .filter(p => p.colaborador_id === colab.id && p.data === dataISO)
+        .sort((a, b) => a.horario.localeCompare(b.horario));
+
+    const tipos = pontosHoje.map(p => p.tipo);
+    const [h, m] = hora.split(':').map(Number);
+    const minAtual = h * 60 + m;
+
+    const previsto = getHorarioPrevistoDia(colab, diaSemanaNum);
+    const [eh, em] = previsto.entrada.split(':').map(Number);
+    const minEntradaPrev = eh * 60 + em;
+    const [sh, sm] = previsto.saida_final.split(':').map(Number);
+    const minSaidaPrev = sh * 60 + sm;
+
+    const temSolicPendente = (db.data.solicitacoes_inclusao || []).some(
+        s => s.colaborador_id === colab.id && s.data === dataISO && s.status === 'pendente'
+    );
+
+    // 1. Entrada obrigatória não registrada (tolerância de 10 min após horário previsto)
+    if (!tipos.includes('entrada') && minAtual >= minEntradaPrev + 10) {
+        return {
+            etapa: 'entrada',
+            titulo: 'Registro de Entrada Obrigatório Pendente',
+            mensagem: temSolicPendente
+                ? `Sua entrada das ${previsto.entrada} ainda não foi confirmada (há uma solicitação de inclusão em análise pelo RH).`
+                : `O registro de ponto é obrigatório! Você ainda não registrou sua Entrada de hoje (previsto: ${previsto.entrada}).`,
+            urgente: true,
+            atrasoMinutos: minAtual - minEntradaPrev
+        };
+    }
+
+    // 2. Saída para almoço pendente após 13:30
+    if (tipos.includes('entrada') && !tipos.includes('saida_almoco') && minAtual >= 13 * 60 + 30) {
+        return {
+            etapa: 'saida_almoco',
+            titulo: 'Saída para Almoço Pendente',
+            mensagem: 'O intervalo de almoço de 1h é obrigatório pela CLT. Registre sua Saída para Almoço.',
+            urgente: true,
+            atrasoMinutos: minAtual - (13 * 60 + 30)
+        };
+    }
+
+    // 3. Retorno de almoço pendente após 70 min da saída
+    const pSaidaAlm = pontosHoje.find(p => p.tipo === 'saida_almoco');
+    if (pSaidaAlm && !tipos.includes('retorno_almoco')) {
+        const [ah, am] = pSaidaAlm.horario.split(':').map(Number);
+        const minSaidaAlm = ah * 60 + am;
+        if (minAtual >= minSaidaAlm + 70) {
+            return {
+                etapa: 'retorno_almoco',
+                titulo: 'Retorno do Almoço Pendente',
+                mensagem: `Seu intervalo de 1h já terminou (saída às ${pSaidaAlm.horario.slice(0, 5)}). Registre seu Retorno do Almoço agora.`,
+                urgente: true,
+                atrasoMinutos: minAtual - (minSaidaAlm + 60)
+            };
+        }
+    }
+
+    // 4. Saída final não registrada após 15 min do fim do expediente
+    if (tipos.includes('retorno_almoco') && !tipos.includes('saida_final') && minAtual >= minSaidaPrev + 15) {
+        return {
+            etapa: 'saida_final',
+            titulo: 'Saída Final Não Registrada',
+            mensagem: `Seu expediente previsto encerrou às ${previsto.saida_final}. Não esqueça de registrar sua Saída Final obrigatória.`,
+            urgente: true,
+            atrasoMinutos: minAtual - minSaidaPrev
+        };
+    }
+
+    return null;
+}
+
+// ========================================================
+// ENDPOINTS DE VERSÃO, TEMPO REAL (SSE), NOTIFICAÇÕES E PUSH
+// ========================================================
+app.get('/api/version', (req, res) => {
+    res.json({ version: APP_VERSION, serverTime: getBrasiliaDateTime().timestamp });
+});
+
+app.get('/api/events', (req, res) => {
+    const { colaborador_id, perfil } = req.query;
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    const client = { res, colaborador_id: colaborador_id || null, perfil: perfil || 'colaborador' };
+    sseClients.add(client);
+
+    res.write(`event: connected\ndata: ${JSON.stringify({ version: APP_VERSION, status: 'online' })}\n\n`);
+
+    const ping = setInterval(() => {
+        try {
+            res.write(': ping\n\n');
+        } catch (e) {
+            clearInterval(ping);
+            sseClients.delete(client);
+        }
+    }, 25000);
+
+    req.on('close', () => {
+        clearInterval(ping);
+        sseClients.delete(client);
+    });
+});
+
+app.get('/api/push/vapid-public-key', (req, res) => {
+    res.json({ publicKey: vapidKeys ? vapidKeys.publicKey : null });
+});
+
+app.post('/api/push/subscribe', (req, res) => {
+    const { colaborador_id, perfil, subscription } = req.body;
+    if (!subscription || !subscription.endpoint) {
+        return res.status(400).json({ error: 'Subscription inválida.' });
+    }
+    if (!db.data.push_subscriptions) db.data.push_subscriptions = [];
+    db.data.push_subscriptions = db.data.push_subscriptions.filter(
+        s => s.subscription?.endpoint !== subscription.endpoint
+    );
+    db.data.push_subscriptions.push({
+        colaborador_id: colaborador_id || null,
+        perfil: perfil || 'colaborador',
+        subscription,
+        criado_em: getBrasiliaDateTime().timestamp
+    });
+    db.save();
+    res.json({ success: true, mensagem: 'Notificações ativadas com sucesso neste dispositivo!' });
+});
+
+app.get('/api/notificacoes', (req, res) => {
+    const { colaborador_id, perfil } = req.query;
+    const todas = db.data.notificacoes || [];
+    const filtradas = todas.filter(n => {
+        if (perfil === 'admin') {
+            return n.destinatario_id === 'admin' || (colaborador_id && n.destinatario_id === colaborador_id);
+        }
+        return colaborador_id && n.destinatario_id === colaborador_id;
+    }).slice(0, 50);
+
+    const naoLidas = filtradas.filter(n => !n.lida).length;
+    res.json({ naoLidas, notificacoes: filtradas });
+});
+
+app.post('/api/notificacoes/marcar-lidas', (req, res) => {
+    const { colaborador_id, perfil, notificacao_id } = req.body;
+    if (!db.data.notificacoes) db.data.notificacoes = [];
+
+    db.data.notificacoes.forEach(n => {
+        if (notificacao_id) {
+            if (n.id === notificacao_id) n.lida = true;
+        } else {
+            const pertence = perfil === 'admin'
+                ? (n.destinatario_id === 'admin' || n.destinatario_id === colaborador_id)
+                : (n.destinatario_id === colaborador_id);
+            if (pertence) n.lida = true;
+        }
+    });
+    db.save();
+    res.json({ success: true });
+});
+
+// RH cobrar ponto pendente manualmente agora
+app.post('/api/rh/notificar-ponto-pendente', (req, res) => {
+    const { colaborador_id, mensagem, gestor_nome } = req.body;
+    const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
+    if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
+
+    const notif = criarENotificar({
+        destinatario_id: colab.id,
+        tipo: 'ponto_pendente',
+        titulo: '⚠️ Aviso de Ponto Obrigatório (RH)',
+        mensagem: mensagem || `${gestor_nome || 'O RH'} solicitou o registro imediato do seu ponto de hoje. Acesse o B2 Ponto agora.`,
+        meta: { enviado_por: gestor_nome || 'RH' }
+    });
+    res.json({ success: true, notificacao: notif, mensagem: `Notificação enviada para ${colab.nome}!` });
+});
 
 // 1. Autenticação
 app.post('/api/auth/login', (req, res) => {
@@ -39,6 +416,18 @@ app.post('/api/auth/login', (req, res) => {
     const cleanCpf = cpf.replace(/\D/g, '');
     const cleanSenha = senha.replace(/\D/g, '');
 
+    const userByCpf = db.data.colaboradores.find(c => {
+        const cCpf = c.cpf.replace(/\D/g, '');
+        return cCpf === cleanCpf || c.cpf === cpf;
+    });
+
+    if (userByCpf && userByCpf.ativo === false) {
+        return res.status(403).json({
+            error: '⛔ Acesso bloqueado: este usuário foi desativado/desligado pelo RH.',
+            usuario_desativado: true
+        });
+    }
+
     const user = db.data.colaboradores.find(c => {
         const cCpf = c.cpf.replace(/\D/g, '');
         const matchCpf = (cCpf === cleanCpf || c.cpf === cpf);
@@ -49,7 +438,7 @@ app.post('/api/auth/login', (req, res) => {
             senha === c.cpf || 
             (c.perfil === 'admin' && (senha === 'admin123' || senha === 'B2solar@'))
         );
-        return matchCpf && matchSenha && c.ativo;
+        return matchCpf && matchSenha && c.ativo !== false;
     });
 
     if (!user) {
@@ -111,10 +500,23 @@ app.post('/api/auth/trocar-senha', (req, res) => {
     res.json({ success: true, mensagem: 'Senha pessoal cadastrada com sucesso!' });
 });
 
-// 2. Status de Hoje do Colaborador (com validações de regras e travas)
+// 2. Status de Hoje do Colaborador (com validações de regras, férias, desligamento e ponto obrigatório)
 app.get('/api/colaborador/:id/hoje', (req, res) => {
     const { id } = req.params;
-    const { dataISO, hora } = getBrasiliaDateTime();
+    const { dataISO, hora, diaSemanaNum } = getBrasiliaDateTime();
+
+    const colabInfo = db.data.colaboradores.find(c => c.id === id);
+    if (!colabInfo) {
+        return res.status(404).json({ error: 'Colaborador não encontrado.' });
+    }
+    if (colabInfo.ativo === false) {
+        return res.status(403).json({
+            error: '⛔ Usuário desativado/desligado pelo RH. Acesso encerrado.',
+            usuario_desativado: true
+        });
+    }
+
+    const feriasInfo = verificarFeriasAtivas(colabInfo, dataISO);
 
     const pontosHoje = db.data.pontos
         .filter(p => p.colaborador_id === id && p.data === dataISO)
@@ -133,13 +535,12 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
     // Regra 1: Trava de Entrada após horário limite contratual (30 min de tolerância, ex: 08:30 padrão ou 07:30 para quem entra às 07:00)
     const [h, m] = hora.split(':').map(Number);
     const minutoAtual = h * 60 + m;
-    const colabInfo = db.data.colaboradores.find(c => c.id === id);
     const horaEntradaPadrao = colabInfo?.horario_trabalho?.segunda_a_quinta?.entrada || '08:00';
     const [ehP, emP] = horaEntradaPadrao.split(':').map(Number);
     const limiteEntrada = ehP * 60 + emP + 30; // 30 min de tolerância
 
     let entradaTravada = false;
-    if (!tiposRegistrados.includes('entrada') && minutoAtual > limiteEntrada) {
+    if (!feriasInfo.emFerias && !tiposRegistrados.includes('entrada') && minutoAtual > limiteEntrada) {
         entradaTravada = true;
     }
 
@@ -187,6 +588,7 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
 
     // Solicitações de inclusão pendentes de hoje
     const solicitacaoHoje = db.data.solicitacoes_inclusao.find(s => s.colaborador_id === id && s.data === dataISO && s.status === 'pendente');
+    const pendenciaObrigatoria = verificarPendenciasObrigatorias(colabInfo, dataISO, hora, diaSemanaNum);
 
     res.json({
         dataAtual: dataISO,
@@ -201,7 +603,11 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
         minutosRestantesAlmoco,
         horaLiberacaoRetorno,
         motivoBloqueioRetornoAlmoco,
-        solicitacaoPendente: solicitacaoHoje || null
+        solicitacaoPendente: solicitacaoHoje || null,
+        emFerias: feriasInfo.emFerias,
+        feriasInfo,
+        pontoObrigatorio: true,
+        pendenciaObrigatoria
     });
 });
 
@@ -221,7 +627,29 @@ app.post('/api/ponto/bater', (req, res) => {
     const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
     if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
 
+    // REGRA 0A: Usuário desativado/desligado não pode registrar ponto
+    if (colab.ativo === false) {
+        return res.status(403).json({
+            error: '⛔ Usuário desativado/desligado pelo RH. Não é permitido registrar ponto.',
+            usuario_desativado: true
+        });
+    }
+
     const { dataISO, hora, timestamp } = getBrasiliaDateTime();
+
+    // REGRA 0B: Colaborador em período de FÉRIAS fica bloqueado de bater ponto
+    const feriasInfo = verificarFeriasAtivas(colab, dataISO);
+    if (feriasInfo.emFerias) {
+        const periodoTxt = (feriasInfo.inicioBR && feriasInfo.fimBR)
+            ? ` (${feriasInfo.inicioBR} a ${feriasInfo.fimBR})`
+            : '';
+        return res.status(403).json({
+            error: `🏖️ Ponto bloqueado: você está em período de férias${periodoTxt}. Bom descanso!`,
+            em_ferias: true,
+            feriasInfo
+        });
+    }
+
     const [h, m] = hora.split(':').map(Number);
     const minutoAtual = h * 60 + m;
 
@@ -337,6 +765,8 @@ app.post('/api/ponto/bater', (req, res) => {
     db.data.pontos.push(novoPonto);
     db.save();
 
+    broadcastEvent('ponto_atualizado', { colaborador_id, tipo, horario: hora, data: dataISO }, 'all');
+
     res.json({
         success: true,
         ponto: novoPonto,
@@ -344,7 +774,7 @@ app.post('/api/ponto/bater', (req, res) => {
     });
 });
 
-// 4. Solicitação de Inclusão de Ponto pelo Colaborador (quando travado após 08:30)
+// 4. Solicitação de Inclusão de Ponto pelo Colaborador (quando travado após limite de entrada)
 // O horário gravado é o horário EXATO do momento da solicitação, sem alteração!
 app.post('/api/colaborador/solicitar-inclusao', (req, res) => {
     const { colaborador_id, motivo } = req.body;
@@ -354,8 +784,15 @@ app.post('/api/colaborador/solicitar-inclusao', (req, res) => {
 
     const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
     if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
+    if (colab.ativo === false) {
+        return res.status(403).json({ error: '⛔ Usuário desativado/desligado pelo RH.', usuario_desativado: true });
+    }
 
-    const { dataISO, hora, timestamp } = getBrasiliaDateTime();
+    const { dataISO, dataBR, hora, timestamp } = getBrasiliaDateTime();
+    const feriasInfo = verificarFeriasAtivas(colab, dataISO);
+    if (feriasInfo.emFerias) {
+        return res.status(403).json({ error: '🏖️ Você está em período de férias. Não é possível solicitar inclusão de ponto.' });
+    }
 
     const solicitacao = {
         id: `solic_${Date.now()}`,
@@ -368,11 +805,21 @@ app.post('/api/colaborador/solicitar-inclusao', (req, res) => {
         timestamp,
         motivo,
         status: 'pendente',
-        criado_em: `${dataISO} às ${hora}`
+        criado_em: `${dataBR} às ${hora}`
     };
 
     db.data.solicitacoes_inclusao.push(solicitacao);
     db.save();
+
+    criarENotificar({
+        destinatario_id: 'admin',
+        tipo: 'inclusao',
+        titulo: '📩 Nova Solicitação de Inclusão de Ponto',
+        mensagem: `${colab.nome} solicitou inclusão de entrada às ${hora.slice(0, 5)}. Motivo: "${motivo}"`,
+        meta: { solicitacao_id: solicitacao.id, colaborador_id }
+    });
+    broadcastEvent('solicitacao_nova', { tipo: 'inclusao', solicitacao }, 'admin');
+    broadcastEvent('ponto_atualizado', { colaborador_id }, colaborador_id);
 
     res.json({
         success: true,
@@ -442,13 +889,18 @@ app.post('/api/colaborador/solicitar-ferias', (req, res) => {
     const { colaborador_id, data_inicio, dias, observacao } = req.body;
     const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
     if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
+    if (colab.ativo === false) return res.status(403).json({ error: '⛔ Usuário desativado pelo RH.' });
+
+    const qtdDias = parseInt(dias) || 30;
+    const data_fim = data_inicio ? addDaysISO(data_inicio, Math.max(0, qtdDias - 1)) : null;
 
     const nova = {
         id: `ferias_${Date.now()}`,
         colaborador_id,
         colaborador_nome: colab.nome,
         data_inicio,
-        dias: dias || 30,
+        data_fim,
+        dias: qtdDias,
         observacao: observacao || '',
         status: 'Pendente RH',
         solicitado_em: getBrasiliaDateTime().dataBR
@@ -456,6 +908,15 @@ app.post('/api/colaborador/solicitar-ferias', (req, res) => {
 
     db.data.ferias_solicitacoes.push(nova);
     db.save();
+
+    criarENotificar({
+        destinatario_id: 'admin',
+        tipo: 'ferias',
+        titulo: '🏖️ Novo Pedido de Férias',
+        mensagem: `${colab.nome} solicitou ${qtdDias} dias de férias (${formatDateBR(data_inicio)} a ${formatDateBR(data_fim)}).`,
+        meta: { ferias_id: nova.id, colaborador_id }
+    });
+    broadcastEvent('solicitacao_nova', { tipo: 'ferias', ferias: nova }, 'admin');
 
     res.json({ success: true, ferias: nova });
 });
@@ -465,6 +926,7 @@ app.post('/api/colaborador/atestado', (req, res) => {
     const { colaborador_id, data_inicio, dias, motivo, anexo_base64, nome_arquivo } = req.body;
     const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
     if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
+    if (colab.ativo === false) return res.status(403).json({ error: '⛔ Usuário desativado pelo RH.' });
 
     const atestado = {
         id: `atest_${Date.now()}`,
@@ -480,6 +942,15 @@ app.post('/api/colaborador/atestado', (req, res) => {
 
     db.data.atestados.push(atestado);
     db.save();
+
+    criarENotificar({
+        destinatario_id: 'admin',
+        tipo: 'atestado',
+        titulo: '🏥 Novo Atestado Médico Recebido',
+        mensagem: `${colab.nome} enviou atestado de ${atestado.dias} dia(s) (${formatDateBR(data_inicio)}). Motivo: ${motivo || 'Não informado'}`,
+        meta: { atestado_id: atestado.id, colaborador_id }
+    });
+    broadcastEvent('solicitacao_nova', { tipo: 'atestado', atestado }, 'admin');
 
     res.json({ success: true, atestado, mensagem: 'Atestado médico enviado ao RH com sucesso!' });
 });
@@ -598,7 +1069,9 @@ app.get('/api/ponto/comprovante/:ponto_id', (req, res) => {
 // 10. Dashboard & Gestão de RH
 app.get('/api/dashboard/stats', (req, res) => {
     const { dataISO } = getBrasiliaDateTime();
-    const totalAtivos = db.data.colaboradores.filter(c => c.ativo).length;
+    const ativos = db.data.colaboradores.filter(c => c.ativo !== false);
+    const totalAtivos = ativos.length;
+    const emFerias = ativos.filter(c => verificarFeriasAtivas(c, dataISO).emFerias).length;
     const pontosHoje = db.data.pontos.filter(p => p.data === dataISO);
     const idsPresentes = new Set(pontosHoje.map(p => p.colaborador_id));
     const totalPresentes = idsPresentes.size;
@@ -611,27 +1084,43 @@ app.get('/api/dashboard/stats', (req, res) => {
         }
     }
 
-    const solicitacoesPendentes = db.data.solicitacoes_inclusao.filter(s => s.status === 'pendente').length;
+    const incPendentes = (db.data.solicitacoes_inclusao || []).filter(s => s.status === 'pendente').length;
+    const ferPendentes = (db.data.ferias_solicitacoes || []).filter(f => (f.status || '').toLowerCase().includes('pendente')).length;
+    const atePendentes = (db.data.atestados || []).filter(a => (a.status || '').toLowerCase().includes('pendente')).length;
+    const solicitacoesPendentes = incPendentes + ferPendentes + atePendentes;
 
     res.json({
         dataAtual: dataISO,
         totalAtivos,
+        emFerias,
         totalPresentes,
         emAlmoco,
-        pendentes: totalAtivos - totalPresentes,
+        pendentes: Math.max(0, totalAtivos - emFerias - totalPresentes),
         solicitacoesPendentes,
+        detalhesPendentes: { inclusoes: incPendentes, ferias: ferPendentes, atestados: atePendentes },
         ultimosRegistros: pontosHoje.slice(-15).reverse()
     });
 });
 
 app.get('/api/gestao/pontos-dia', (req, res) => {
-    const dataFiltro = req.query.data || getBrasiliaDateTime().dataISO;
-    const colaboradores = db.data.colaboradores.filter(c => c.ativo);
+    const { dataISO, hora, diaSemanaNum } = getBrasiliaDateTime();
+    const dataFiltro = req.query.data || dataISO;
+    const isHoje = dataFiltro === dataISO;
+    const colaboradores = db.data.colaboradores.filter(c => c.ativo !== false);
     const pontosData = db.data.pontos.filter(p => p.data === dataFiltro);
 
     const relatorio = colaboradores.map(c => {
         const pts = pontosData.filter(p => p.colaborador_id === c.id);
         const getPonto = (tipo) => pts.find(p => p.tipo === tipo);
+        const feriasInfo = verificarFeriasAtivas(c, dataFiltro);
+        const pendencia = isHoje ? verificarPendenciasObrigatorias(c, dataISO, hora, diaSemanaNum) : null;
+
+        let status = pts.length === 0 ? 'Sem registro' : pts.length === 4 ? 'Completo' : 'Em andamento';
+        if (feriasInfo.emFerias) {
+            status = 'Em Férias';
+        } else if (pendencia && pts.length === 0) {
+            status = 'Pendente';
+        }
 
         return {
             id: c.id,
@@ -643,25 +1132,58 @@ app.get('/api/gestao/pontos-dia', (req, res) => {
             saida_almoco: getPonto('saida_almoco')?.horario || null,
             retorno_almoco: getPonto('retorno_almoco')?.horario || null,
             saida_final: getPonto('saida_final')?.horario || null,
-            status: pts.length === 0 ? 'Sem registro' : pts.length === 4 ? 'Completo' : 'Em andamento'
+            emFerias: feriasInfo.emFerias,
+            feriasInfo,
+            pendenciaObrigatoria: pendencia,
+            status
         };
     });
 
     res.json({ data: dataFiltro, colaboradores: relatorio });
 });
 
-// 11. RH - Aprovações de Solicitações de Ponto
+// 11. RH - Aprovações de Solicitações de Ponto, Férias e Atestados
 app.get('/api/rh/solicitacoes', (req, res) => {
-    res.json(db.data.solicitacoes_inclusao);
+    res.json(db.data.solicitacoes_inclusao || []);
+});
+
+app.get('/api/rh/pedidos-pendentes', (req, res) => {
+    const inclusoes = (db.data.solicitacoes_inclusao || []).filter(s => s.status === 'pendente');
+    const ferias = (db.data.ferias_solicitacoes || []).filter(f => (f.status || '').toLowerCase().includes('pendente'));
+    const atestados = (db.data.atestados || []).filter(a => (a.status || '').toLowerCase().includes('pendente'));
+    res.json({
+        inclusoes,
+        ferias,
+        atestados,
+        totalPendentes: inclusoes.length + ferias.length + atestados.length
+    });
 });
 
 app.post('/api/rh/aprovar-solicitacao', (req, res) => {
-    const { solicitacao_id, gestor_nome } = req.body;
+    const { solicitacao_id, aprovar = true, gestor_nome } = req.body;
     const solic = db.data.solicitacoes_inclusao.find(s => s.id === solicitacao_id);
     if (!solic) return res.status(404).json({ error: 'Solicitação não encontrada.' });
 
-    solic.status = 'aprovada';
+    const { dataBR, hora } = getBrasiliaDateTime();
     solic.aprovado_por = gestor_nome || 'RH';
+    solic.respondido_em = `${dataBR} às ${hora.slice(0, 5)}`;
+
+    if (aprovar === false) {
+        solic.status = 'recusada';
+        db.save();
+
+        criarENotificar({
+            destinatario_id: solic.colaborador_id,
+            tipo: 'inclusao',
+            titulo: '❌ Solicitação de Inclusão Recusada',
+            mensagem: `Sua solicitação de inclusão (${solic.horario_solicitado}) foi recusada por ${solic.aprovado_por}. Procure o RH.`,
+            meta: { solicitacao_id: solic.id }
+        });
+        broadcastEvent('ponto_atualizado', { colaborador_id: solic.colaborador_id }, 'all');
+        return res.json({ success: true, status: 'recusada' });
+    }
+
+    solic.status = 'aprovada';
 
     // Cria o ponto oficial com o horário EXATO que o funcionário solicitou!
     const novoPonto = {
@@ -679,6 +1201,8 @@ app.post('/api/rh/aprovar-solicitacao', (req, res) => {
         dentro_do_raio: true,
         editado_manual: true,
         motivo_manual: solic.motivo,
+        ajustado_por: solic.aprovado_por,
+        ajustado_em: `${dataBR} às ${hora.slice(0, 5)}`,
         aprovado_por: solic.aprovado_por
     };
 
@@ -686,7 +1210,74 @@ app.post('/api/rh/aprovar-solicitacao', (req, res) => {
     db.data.pontos.push(novoPonto);
     db.save();
 
+    criarENotificar({
+        destinatario_id: solic.colaborador_id,
+        tipo: 'inclusao',
+        titulo: '✅ Inclusão de Ponto Aprovada',
+        mensagem: `Seu pedido de entrada às ${solic.horario_solicitado} foi aprovado por ${solic.aprovado_por}.`,
+        meta: { ponto_id: novoPonto.id }
+    });
+    broadcastEvent('ponto_atualizado', { colaborador_id: solic.colaborador_id }, 'all');
+
     res.json({ success: true, ponto: novoPonto });
+});
+
+app.post('/api/rh/responder-ferias', (req, res) => {
+    const { ferias_id, aprovar, gestor_nome } = req.body;
+    const item = (db.data.ferias_solicitacoes || []).find(f => f.id === ferias_id);
+    if (!item) return res.status(404).json({ error: 'Pedido de férias não encontrado.' });
+
+    const { dataBR, hora } = getBrasiliaDateTime();
+    item.status = aprovar ? 'Aprovada' : 'Recusada';
+    item.respondido_por = gestor_nome || 'RH';
+    item.respondido_em = `${dataBR} às ${hora.slice(0, 5)}`;
+
+    const colab = db.data.colaboradores.find(c => c.id === item.colaborador_id);
+    if (aprovar && colab) {
+        const fim = item.data_fim || addDaysISO(item.data_inicio, Math.max(0, (parseInt(item.dias) || 30) - 1));
+        item.data_fim = fim;
+        colab.em_ferias = true;
+        colab.ferias_inicio = item.data_inicio;
+        colab.ferias_fim = fim;
+    }
+
+    db.save();
+
+    criarENotificar({
+        destinatario_id: item.colaborador_id,
+        tipo: 'ferias',
+        titulo: aprovar ? '🏖️ Férias Aprovadas pelo RH' : '❌ Pedido de Férias Recusado',
+        mensagem: aprovar
+            ? `Suas férias de ${formatDateBR(item.data_inicio)} a ${formatDateBR(item.data_fim)} foram aprovadas! O registro de ponto ficará bloqueado durante esse período.`
+            : `Seu pedido de férias (${formatDateBR(item.data_inicio)}) foi recusado por ${item.respondido_por}.`,
+        meta: { ferias_id: item.id }
+    });
+    broadcastEvent('colaborador_atualizado', { colaborador_id: item.colaborador_id }, 'all');
+
+    res.json({ success: true, ferias: item });
+});
+
+app.post('/api/rh/responder-atestado', (req, res) => {
+    const { atestado_id, aprovar, gestor_nome } = req.body;
+    const item = (db.data.atestados || []).find(a => a.id === atestado_id);
+    if (!item) return res.status(404).json({ error: 'Atestado não encontrado.' });
+
+    const { dataBR, hora } = getBrasiliaDateTime();
+    item.status = aprovar ? 'Aprovado' : 'Recusado';
+    item.respondido_por = gestor_nome || 'RH';
+    item.respondido_em = `${dataBR} às ${hora.slice(0, 5)}`;
+    db.save();
+
+    criarENotificar({
+        destinatario_id: item.colaborador_id,
+        tipo: 'atestado',
+        titulo: aprovar ? '✅ Atestado Médico Aprovado' : '❌ Atestado Médico Recusado',
+        mensagem: `Seu atestado de ${formatDateBR(item.data_inicio)} (${item.dias} dia(s)) foi ${aprovar ? 'aprovado' : 'recusado'} por ${item.respondido_por}.`,
+        meta: { atestado_id: item.id }
+    });
+    broadcastEvent('solicitacao_atualizada', { colaborador_id: item.colaborador_id }, 'all');
+
+    res.json({ success: true, atestado: item });
 });
 
 // 12. RH - Anexar Holerite / Certificado / Documento
@@ -846,7 +1437,15 @@ app.get('/api/gestao/espelho-ponto', (req, res) => {
 });
 
 app.get('/api/colaboradores', (req, res) => {
-    res.json(db.data.colaboradores.map(({ senha, ...c }) => c));
+    const { dataISO } = getBrasiliaDateTime();
+    res.json(db.data.colaboradores.map(({ senha, ...c }) => {
+        const feriasInfo = verificarFeriasAtivas(c, dataISO);
+        return {
+            ...c,
+            em_ferias_hoje: feriasInfo.emFerias,
+            ferias_info: feriasInfo
+        };
+    }));
 });
 
 
@@ -901,6 +1500,7 @@ app.post('/api/gestao/ajustar-ponto-dia', (req, res) => {
             let h = t.horario.trim();
             if (h.length === 5) h = `${h}:00`;
 
+            const { dataBR: hojeBR, hora: horaAgora } = getBrasiliaDateTime();
             const ponto = {
                 id: 'ponto_ajust_' + Date.now() + '_' + t.tipo,
                 colaborador_id: colab.id,
@@ -917,7 +1517,8 @@ app.post('/api/gestao/ajustar-ponto-dia', (req, res) => {
                 dentro_do_raio: true,
                 editado_manual: true,
                 motivo_manual: motivo || 'Ajuste de ponto autorizado pela Diretoria/RH',
-                ajustado_por: gestor_nome || 'Gabriel (Admin)'
+                ajustado_por: gestor_nome || 'Gabriel (Admin)',
+                ajustado_em: `${hojeBR} às ${horaAgora.slice(0, 5)}`
             };
             ponto.hash_comprovante = db.generateHash(ponto);
             db.data.pontos.push(ponto);
@@ -925,27 +1526,43 @@ app.post('/api/gestao/ajustar-ponto-dia', (req, res) => {
     });
 
     db.save();
+    criarENotificar({
+        destinatario_id: colab.id,
+        tipo: 'ajuste',
+        titulo: '✏️ Ponto Ajustado pelo RH',
+        mensagem: `Seus horários do dia ${formatDateBR(data)} foram ajustados por ${gestor_nome || 'RH'}. Motivo: ${motivo || 'Ajuste autorizado pelo RH'}`,
+        meta: { data }
+    });
+    broadcastEvent('ponto_atualizado', { colaborador_id: colab.id, data }, 'all');
+
     res.json({ success: true, mensagem: 'Ponto ajustado com sucesso pelo Administrador!' });
 });
 
-// 3. Salvar/Modificar Tudo do Colaborador (Criar ou Editar Cadastro Completo)
+// 3. Salvar/Modificar Tudo do Colaborador (Criar ou Editar Cadastro Completo + Férias + Desativação)
 app.post('/api/gestao/colaborador/salvar', (req, res) => {
-    const { id, matricula, nome, cpf, cargo, setor, empresa, data_admissao, data_nascimento, carga_horaria, perfil, nova_senha, ativo } = req.body;
+    const {
+        id, matricula, nome, cpf, telefone, email, cargo, setor, empresa,
+        data_admissao, data_nascimento, carga_horaria, perfil, nova_senha,
+        ativo, em_ferias, ferias_inicio, ferias_fim, motivo_desligamento
+    } = req.body;
 
     if (!nome || !cpf) {
         return res.status(400).json({ error: 'Nome e CPF são obrigatórios.' });
     }
 
     let colab = null;
+    let foiDesativado = false;
     if (id) {
         colab = db.data.colaboradores.find(c => c.id === id);
     }
 
     if (colab) {
-        // Atualização de cadastro existente
+        const estavaAtivo = colab.ativo !== false;
         colab.nome = nome.trim();
         colab.cpf = cpf.trim();
-        if (matricula) colab.matricula = matricula.trim();
+        if (matricula !== undefined) colab.matricula = matricula.trim();
+        if (telefone !== undefined) colab.telefone = telefone.trim();
+        if (email !== undefined) colab.email = email.trim();
         if (cargo) colab.cargo = cargo.trim();
         if (setor) colab.setor = setor.trim();
         if (empresa) colab.empresa = empresa.trim();
@@ -953,13 +1570,30 @@ app.post('/api/gestao/colaborador/salvar', (req, res) => {
         if (data_nascimento) colab.data_nascimento = data_nascimento;
         if (carga_horaria) colab.carga_horaria = Number(carga_horaria);
         if (perfil) colab.perfil = perfil;
-        if (typeof ativo === 'boolean') colab.ativo = ativo;
+        if (typeof ativo === 'boolean') {
+            if (colab.id === 'colab_1' && !ativo) {
+                return res.status(400).json({ error: 'Não é possível desativar o Administrador Master.' });
+            }
+            colab.ativo = ativo;
+            if (estavaAtivo && !ativo) {
+                foiDesativado = true;
+                colab.desligado_em = getBrasiliaDateTime().dataBR;
+                colab.motivo_desligamento = motivo_desligamento || 'Desligado pelo RH';
+            } else if (!estavaAtivo && ativo) {
+                colab.desligado_em = null;
+                colab.motivo_desligamento = null;
+            }
+        }
+        if (typeof em_ferias === 'boolean') {
+            colab.em_ferias = em_ferias;
+            colab.ferias_inicio = em_ferias ? (ferias_inicio || null) : null;
+            colab.ferias_fim = em_ferias ? (ferias_fim || null) : null;
+        }
         if (nova_senha && nova_senha.trim().length >= 4) {
             colab.senha = nova_senha.trim();
             colab.primeiro_acesso = false;
         }
     } else {
-        // Novo colaborador
         const novoId = 'colab_' + Date.now();
         const cleanCpf = cpf.replace(/\D/g, '');
         const novoColab = {
@@ -967,6 +1601,8 @@ app.post('/api/gestao/colaborador/salvar', (req, res) => {
             matricula: matricula || String(db.data.colaboradores.length + 1).padStart(4, '0'),
             nome: nome.trim(),
             cpf: cpf.trim(),
+            telefone: telefone ? telefone.trim() : '',
+            email: email ? email.trim() : '',
             cargo: cargo ? cargo.trim() : 'Colaborador',
             setor: setor ? setor.trim() : 'Operacional',
             empresa: empresa ? empresa.trim() : 'B2 Energia Solar',
@@ -976,6 +1612,9 @@ app.post('/api/gestao/colaborador/salvar', (req, res) => {
             perfil: perfil || 'colaborador',
             senha: nova_senha && nova_senha.trim() ? nova_senha.trim() : cleanCpf,
             ativo: true,
+            em_ferias: Boolean(em_ferias),
+            ferias_inicio: em_ferias ? (ferias_inicio || null) : null,
+            ferias_fim: em_ferias ? (ferias_fim || null) : null,
             primeiro_acesso: true
         };
         db.data.colaboradores.push(novoColab);
@@ -983,28 +1622,108 @@ app.post('/api/gestao/colaborador/salvar', (req, res) => {
     }
 
     db.save();
+    if (foiDesativado) {
+        broadcastEvent('usuario_desativado', { colaborador_id: colab.id, motivo: colab.motivo_desligamento }, colab.id);
+    }
+    broadcastEvent('colaborador_atualizado', { colaborador_id: colab.id }, 'all');
+
     const { senha: _, ...safeColab } = colab;
     res.json({ success: true, colaborador: safeColab, mensagem: 'Dados do colaborador salvos com sucesso!' });
 });
 
-// 4. Excluir/Desativar Colaborador
+// 3.1 Desativar (Desligar) ou Reativar Usuário rapidamente mantendo histórico CLT
+app.post('/api/gestao/colaborador/status', (req, res) => {
+    const { colaborador_id, ativo, motivo_desligamento } = req.body;
+    const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
+    if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
+
+    if (colaborador_id === 'colab_1' && !ativo) {
+        return res.status(400).json({ error: 'Não é possível desativar o Administrador Master.' });
+    }
+
+    colab.ativo = Boolean(ativo);
+    if (!colab.ativo) {
+        colab.desligado_em = getBrasiliaDateTime().dataBR;
+        colab.motivo_desligamento = motivo_desligamento || 'Desligamento / Inativado pelo RH';
+        // Remove assinaturas push de usuário desligado
+        if (db.data.push_subscriptions) {
+            db.data.push_subscriptions = db.data.push_subscriptions.filter(s => s.colaborador_id !== colaborador_id);
+        }
+    } else {
+        colab.desligado_em = null;
+        colab.motivo_desligamento = null;
+    }
+
+    db.save();
+
+    if (!colab.ativo) {
+        broadcastEvent('usuario_desativado', { colaborador_id: colab.id, motivo: colab.motivo_desligamento }, colab.id);
+    }
+    broadcastEvent('colaborador_atualizado', { colaborador_id: colab.id, ativo: colab.ativo }, 'all');
+
+    res.json({
+        success: true,
+        ativo: colab.ativo,
+        mensagem: colab.ativo
+            ? `✅ ${colab.nome} foi reativado com sucesso.`
+            : `⛔ ${colab.nome} foi desativado (desligado). O acesso ao ponto foi bloqueado e o histórico preservado.`
+    });
+});
+
+// 3.2 Ativar ou Encerrar Férias do Colaborador (Bloqueia batida de ponto durante férias)
+app.post('/api/gestao/colaborador/ferias-status', (req, res) => {
+    const { colaborador_id, em_ferias, ferias_inicio, ferias_fim } = req.body;
+    const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
+    if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
+
+    colab.em_ferias = Boolean(em_ferias);
+    if (colab.em_ferias) {
+        colab.ferias_inicio = ferias_inicio || getBrasiliaDateTime().dataISO;
+        colab.ferias_fim = ferias_fim || addDaysISO(colab.ferias_inicio, 29);
+    } else {
+        colab.ferias_inicio = null;
+        colab.ferias_fim = null;
+    }
+
+    db.save();
+
+    criarENotificar({
+        destinatario_id: colab.id,
+        tipo: 'ferias',
+        titulo: colab.em_ferias ? '🏖️ Período de Férias Ativado' : '✅ Férias Encerradas — Ponto Liberado',
+        mensagem: colab.em_ferias
+            ? `Suas férias foram ativadas pelo RH (${formatDateBR(colab.ferias_inicio)} a ${formatDateBR(colab.ferias_fim)}). O registro de ponto fica bloqueado nesse período.`
+            : 'Seu período de férias foi encerrado pelo RH. O registro de ponto obrigatório foi liberado novamente.',
+        meta: { em_ferias: colab.em_ferias, ferias_inicio: colab.ferias_inicio, ferias_fim: colab.ferias_fim }
+    });
+    broadcastEvent('colaborador_atualizado', { colaborador_id: colab.id, em_ferias: colab.em_ferias }, 'all');
+
+    res.json({
+        success: true,
+        em_ferias: colab.em_ferias,
+        ferias_inicio: colab.ferias_inicio,
+        ferias_fim: colab.ferias_fim,
+        mensagem: colab.em_ferias
+            ? `🏖️ ${colab.nome} colocado em FÉRIAS (${formatDateBR(colab.ferias_inicio)} a ${formatDateBR(colab.ferias_fim)}). Ponto bloqueado automaticamente.`
+            : `✅ Férias encerradas para ${colab.nome}. Ponto liberado.`
+    });
+});
+
+// 4. Excluir Colaborador
 app.post('/api/gestao/colaborador/excluir', (req, res) => {
     const { colaborador_id } = req.body;
     const index = db.data.colaboradores.findIndex(c => c.id === colaborador_id);
     if (index === -1) return res.status(404).json({ error: 'Colaborador não encontrado.' });
 
-    // Não permite excluir a si mesmo (Gabriel)
     if (colaborador_id === 'colab_1') {
         return res.status(400).json({ error: 'Não é possível excluir o Administrador Master.' });
     }
 
     db.data.colaboradores.splice(index, 1);
     db.save();
+    broadcastEvent('usuario_desativado', { colaborador_id }, colaborador_id);
+    broadcastEvent('colaborador_atualizado', { colaborador_id }, 'all');
     res.json({ success: true, mensagem: 'Colaborador removido com sucesso!' });
-});
-
-app.listen(PORT, () => {
-    console.log(`🚀 [B2 PONTO APP] Servidor rodando com sucesso em http://localhost:${PORT}`);
 });
 
 // 4.6 Registrar Férias Gozadas pelo RH (para colaboradores com histórico anterior)
@@ -1425,4 +2144,72 @@ app.get('/api/colaborador/:id/extrato-horas', (req, res) => {
         },
         dias
     });
+});
+
+// ========================================================
+// 15. MONITOR AUTOMÁTICO DE PONTO OBRIGATÓRIO (A CADA 60s)
+// ========================================================
+function executarMonitorPontoObrigatorio() {
+    try {
+        const { dataISO, hora, diaSemanaNum } = getBrasiliaDateTime();
+        if (diaSemanaNum === 0 || diaSemanaNum === 6) return; // Somente dias úteis
+
+        const [h] = hora.split(':').map(Number);
+        if (h < 7 || h >= 21) return; // Janela operacional
+
+        if (!db.data.alertas_enviados_dia) db.data.alertas_enviados_dia = {};
+        // Limpa chaves de dias anteriores
+        Object.keys(db.data.alertas_enviados_dia).forEach(k => {
+            if (!k.startsWith(dataISO)) delete db.data.alertas_enviados_dia[k];
+        });
+
+        let alterou = false;
+        const ativos = db.data.colaboradores.filter(c => c.ativo !== false);
+
+        for (const colab of ativos) {
+            const pendencia = verificarPendenciasObrigatorias(colab, dataISO, hora, diaSemanaNum);
+            if (!pendencia) continue;
+
+            // 1. Notificar o colaborador automaticamente (1x por etapa por dia)
+            const chaveColab = `${dataISO}:${colab.id}:${pendencia.etapa}`;
+            if (!db.data.alertas_enviados_dia[chaveColab]) {
+                db.data.alertas_enviados_dia[chaveColab] = true;
+                alterou = true;
+                criarENotificar({
+                    destinatario_id: colab.id,
+                    tipo: 'ponto_pendente',
+                    titulo: `⏰ ${pendencia.titulo}`,
+                    mensagem: pendencia.mensagem,
+                    meta: { data: dataISO, etapa: pendencia.etapa, obrigatorio: true }
+                });
+            }
+
+            // 2. Se entrada estiver atrasada 30+ min sem registro, notificar também o RH (1x por dia)
+            if (pendencia.etapa === 'entrada' && pendencia.atrasoMinutos >= 30) {
+                const chaveRh = `${dataISO}:admin:${colab.id}:entrada_atrasada`;
+                if (!db.data.alertas_enviados_dia[chaveRh]) {
+                    db.data.alertas_enviados_dia[chaveRh] = true;
+                    alterou = true;
+                    criarENotificar({
+                        destinatario_id: 'admin',
+                        tipo: 'ponto_pendente',
+                        titulo: '⚠️ Colaborador Sem Registro de Entrada',
+                        mensagem: `${colab.nome} ainda não bateu o ponto de entrada hoje (${dataISO}). O colaborador já foi notificado automaticamente.`,
+                        meta: { colaborador_id: colab.id, data: dataISO, etapa: 'entrada' }
+                    });
+                }
+            }
+        }
+
+        if (alterou) db.save();
+    } catch (e) {
+        console.error('[MONITOR PONTO] Erro:', e.message);
+    }
+}
+
+setInterval(executarMonitorPontoObrigatorio, 60 * 1000);
+setTimeout(executarMonitorPontoObrigatorio, 10 * 1000);
+
+app.listen(PORT, () => {
+    console.log(`🚀 [B2 PONTO APP] Servidor v${APP_VERSION} rodando com sucesso em http://localhost:${PORT}`);
 });
