@@ -1,7 +1,8 @@
-const CACHE_NAME = 'b2-ponto-v4';
+const CACHE_NAME = 'b2-ponto-v10';
 const urlsToCache = [
   '/',
   '/index.html',
+  '/js/gestao_escalas_recesso.js?v=10',
   '/manifest.json',
   '/icon-b2-192.png',
   '/icon-b2-512.png',
