@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const https = require('https');
+const { ensureEscalasPadrao, normalizarEmpresa } = require('./jornadaEngine');
 
 const DB_PATH = path.join(__dirname, '..', 'data', 'ponto_database.json');
 const ANEXOS_DIR = path.join(__dirname, '..', 'data', 'anexos');
@@ -117,6 +118,40 @@ class Database {
         if (!this.data.push_subscriptions) this.data.push_subscriptions = [];
         if (!this.data.alertas_enviados_dia) this.data.alertas_enviados_dia = {};
         if (!this.data.folhas_ponto) this.data.folhas_ponto = [];
+        if (!this.data.escalas) this.data.escalas = [];
+        if (!this.data.atribuicoes_escalas) this.data.atribuicoes_escalas = [];
+        if (!this.data.historico_escalas) this.data.historico_escalas = [];
+        if (!this.data.recessos) this.data.recessos = [];
+        if (!this.data.auth_secret) {
+            this.data.auth_secret = crypto.randomBytes(32).toString('hex');
+        }
+
+        // Garante escalas padrão (legado até 15/12/2026 + B2 42h e LB 44h a partir de 16/12/2026)
+        ensureEscalasPadrao(this.data);
+
+        // Revisão automática de privacidade e vinculação de documentos (LGPD)
+        const colabMap = new Map((this.data.colaboradores || []).map(c => [c.id, c]));
+        const colecoesDocs = ['holerites', 'certificados', 'documentos_assinados', 'folhas_ponto', 'atestados'];
+        for (const colKey of colecoesDocs) {
+            const arr = this.data[colKey] || [];
+            for (const doc of arr) {
+                const owner = doc.colaborador_id ? colabMap.get(doc.colaborador_id) : null;
+                if (!owner) {
+                    doc.vinculo_pendente = true;
+                } else {
+                    doc.vinculo_pendente = false;
+                    doc.empresa = normalizarEmpresa(owner.empresa);
+                    if (colKey === 'folhas_ponto') {
+                        doc.colaborador_empresa = normalizarEmpresa(owner.empresa);
+                        if (doc.arquivo_url && doc.arquivo_url.startsWith('/folhas_pdf/')) {
+                            const base = path.basename(doc.arquivo_url);
+                            doc.arquivo_armazenado = doc.arquivo_armazenado || base;
+                            doc.arquivo_url = `/api/anexos/${doc.arquivo_armazenado}`;
+                        }
+                    }
+                }
+            }
+        }
     }
 
     load() {

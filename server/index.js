@@ -3,6 +3,16 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 const db = require('./database');
+const jornadaEngine = require('./jornadaEngine');
+const {
+    signSessionToken,
+    verifyDownloadToken,
+    attachAuth,
+    requireAuth,
+    requireAdmin,
+    encontrarDonoDoAnexo,
+    anexarUrlAssinada
+} = require('./authSecurity');
 let webpush = null;
 try {
     webpush = require('web-push');
@@ -12,10 +22,19 @@ try {
 
 const app = express();
 const PORT = process.env.PORT || 3060;
-const APP_VERSION = '2026.12.01-v9';
+const APP_VERSION = '2026.12.09-v10';
 
 app.use(cors());
 app.use(express.json({ limit: '25mb' }));
+app.use(attachAuth);
+
+// BLOQUEIO DE ACESSO DIRETO A ARQUIVOS PRIVADOS (LGPD)
+app.use('/folhas_pdf', (req, res) => {
+    return res.status(403).json({
+        error: 'Acesso direto bloqueado por privacidade (LGPD). Utilize o portal autenticado para visualizar seus documentos.'
+    });
+});
+
 app.use(express.static(path.join(__dirname, '..', 'public'), {
     setHeaders: (res, filePath) => {
         if (filePath.endsWith('index.html') || filePath.endsWith('service-worker.js') || filePath.endsWith('manifest.json')) {
@@ -79,6 +98,28 @@ app.get('/api/anexos/:filename', async (req, res) => {
         const safeName = path.basename(String(req.params.filename || '')).replace(/[^a-zA-Z0-9._-]/g, '_');
         if (!safeName) return res.status(400).send('Arquivo inválido.');
 
+        // Autenticação obrigatória via link temporário assinado (dl_token) OU Bearer token
+        let user = null;
+        if (req.query.dl_token) {
+            user = verifyDownloadToken(String(req.query.dl_token), safeName);
+        }
+        if (!user && req.auth) {
+            user = req.auth;
+        }
+        if (!user) {
+            return res.status(401).json({ error: 'Acesso não autorizado. Link expirado ou sessão inválida.' });
+        }
+
+        // Verificação estrita de propriedade no backend (LGPD)
+        const ownerInfo = encontrarDonoDoAnexo(db.data, safeName);
+        if (user.perfil !== 'admin') {
+            if (!ownerInfo.found || ownerInfo.vinculoPendente || !ownerInfo.ownerId || ownerInfo.ownerId !== user.id) {
+                return res.status(403).json({
+                    error: 'Acesso negado: você só tem permissão para visualizar e baixar seus próprios documentos.'
+                });
+            }
+        }
+
         let buf = await db.loadAttachment(safeName);
         if (!buf) {
             const folhaFallback = path.join(__dirname, '..', 'public', 'folhas_pdf', safeName);
@@ -94,7 +135,8 @@ app.get('/api/anexos/:filename', async (req, res) => {
         const disposition = req.query.download === '1' ? 'attachment' : 'inline';
         res.setHeader('Content-Type', mime);
         res.setHeader('Content-Disposition', `${disposition}; filename="${safeName}"`);
-        res.setHeader('Cache-Control', 'private, max-age=3600');
+        res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
         return res.send(buf);
     } catch (e) {
         console.error('[ANEXO] Erro ao servir arquivo:', e.message);
@@ -294,20 +336,16 @@ function isSemAlmoco(colab) {
     return /estagi[aá]ri/i.test(colab.cargo || '');
 }
 
-function getHorarioPrevistoDia(colab, diaSemanaNum) {
-    const isSexta = diaSemanaNum === 5;
-    const hObj = isSexta
-        ? (colab?.horario_trabalho?.sexta || {})
-        : (colab?.horario_trabalho?.segunda_a_quinta || {});
-    if (isSemAlmoco(colab)) {
-        return {
-            entrada: hObj.entrada || '08:00',
-            saida_final: hObj.saida_final || '14:00'
-        };
-    }
+function getHorarioPrevistoDia(colab, diaSemanaNum, dataISO = null) {
+    const dt = dataISO || getBrasiliaDateTime().dataISO;
+    const res = jornadaEngine.resolverEscalaColaborador(db.data, colab, dt);
     return {
-        entrada: hObj.entrada || '08:00',
-        saida_final: hObj.saida_final || (isSexta ? '17:00' : '18:00')
+        entrada: res.diaConfig?.entrada || '08:00',
+        saida_final: res.diaConfig?.saida || (diaSemanaNum === 5 ? '17:00' : '17:30'),
+        intervalo_minutos: Number(res.diaConfig?.intervalo_minutos ?? 60),
+        trabalha: Boolean(res.isDiaUtilEscala),
+        escala: res.escala,
+        origem: res.origem
     };
 }
 
@@ -315,9 +353,14 @@ function getHorarioPrevistoDia(colab, diaSemanaNum) {
 function verificarPendenciasObrigatorias(colab, dataISO, hora, diaSemanaNum) {
     if (!colab || colab.ativo === false) return null;
     if (colab.dispensado_ponto === true) return null; // Dispensado de bater ponto
-    if (diaSemanaNum === 0 || diaSemanaNum === 6) return null; // Fim de semana
     const ferias = verificarFeriasAtivas(colab, dataISO);
     if (ferias.emFerias) return null;
+    const recesso = jornadaEngine.verificarRecessoAtivo(db.data, colab, dataISO);
+    if (recesso) return null; // Durante recesso de fim de ano não exige ponto
+    if (jornadaEngine.obterFeriadoNacional(dataISO)) return null;
+
+    const previsto = getHorarioPrevistoDia(colab, diaSemanaNum, dataISO);
+    if (!previsto.trabalha) return null; // Dia de descanso conforme escala vigente
 
     const pontosHoje = (db.data.pontos || [])
         .filter(p => p.colaborador_id === colab.id && p.data === dataISO)
@@ -327,7 +370,6 @@ function verificarPendenciasObrigatorias(colab, dataISO, hora, diaSemanaNum) {
     const [h, m] = hora.split(':').map(Number);
     const minAtual = h * 60 + m;
 
-    const previsto = getHorarioPrevistoDia(colab, diaSemanaNum);
     const [eh, em] = previsto.entrada.split(':').map(Number);
     const minEntradaPrev = eh * 60 + em;
     const [sh, sm] = previsto.saida_final.split(':').map(Number);
@@ -559,9 +601,11 @@ app.post('/api/auth/login', (req, res) => {
     const precisaTrocarSenha = user.primeiro_acesso || user.senha === cleanCpf || user.senha === user.cpf;
     const precisaAtualizarCadastro = !user.dados_atualizados;
     const { senha: _, ...safeUser } = user;
+    const token = signSessionToken(user);
 
     res.json({ 
         success: true, 
+        token,
         user: safeUser,
         precisa_trocar_senha: precisaTrocarSenha,
         precisa_atualizar_cadastro: precisaAtualizarCadastro
@@ -641,13 +685,15 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
     }
 
     const feriasInfo = verificarFeriasAtivas(colabInfo, dataISO);
+    const recessoInfo = jornadaEngine.verificarRecessoAtivo(db.data, colabInfo, dataISO);
+    const escalaRes = jornadaEngine.resolverEscalaColaborador(db.data, colabInfo, dataISO);
 
     const pontosHoje = db.data.pontos
         .filter(p => p.colaborador_id === id && p.data === dataISO)
         .sort((a, b) => a.horario.localeCompare(b.horario));
 
     const tiposRegistrados = pontosHoje.map(p => p.tipo);
-    const semAlmoco = isSemAlmoco(colabInfo);
+    const semAlmoco = escalaRes.semAlmoco;
 
     // Próximo tipo esperado
     let proximoTipo = 'entrada';
@@ -663,15 +709,15 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
         else proximoTipo = 'concluido';
     }
 
-    // Regra 1: Trava de Entrada após horário limite contratual (30 min de tolerância, ex: 08:30 padrão ou 07:30 para quem entra às 07:00)
+    // Regra 1: Trava de Entrada após horário limite contratual conforme escala vigente (30 min de tolerância)
     const [h, m] = hora.split(':').map(Number);
     const minutoAtual = h * 60 + m;
-    const horaEntradaPadrao = colabInfo?.horario_trabalho?.segunda_a_quinta?.entrada || '08:00';
+    const horaEntradaPadrao = escalaRes.diaConfig?.entrada || '08:00';
     const [ehP, emP] = horaEntradaPadrao.split(':').map(Number);
     const limiteEntrada = ehP * 60 + emP + 30; // 30 min de tolerância
 
     let entradaTravada = false;
-    if (!feriasInfo.emFerias && !tiposRegistrados.includes('entrada') && minutoAtual > limiteEntrada) {
+    if (!feriasInfo.emFerias && !recessoInfo && escalaRes.isDiaUtilEscala && !tiposRegistrados.includes('entrada') && minutoAtual > limiteEntrada) {
         entradaTravada = true;
     }
 
@@ -753,9 +799,19 @@ app.get('/api/colaborador/:id/hoje', (req, res) => {
         solicitacaoSaidaPendente: solicitacaoSaidaPendente || null,
         emFerias: feriasInfo.emFerias,
         feriasInfo,
+        emRecesso: Boolean(recessoInfo),
+        recessoInfo,
+        escalaAtual: {
+            id: escalaRes.escala.id,
+            nome: escalaRes.escala.nome,
+            origem: escalaRes.origem,
+            carga_horaria_semanal: escalaRes.escala.carga_horaria_semanal,
+            vigencia_inicio: escalaRes.vigencia_inicio,
+            horarioHoje: escalaRes.diaConfig
+        },
         semAlmoco,
         dispensadoPonto: Boolean(colabInfo.dispensado_ponto),
-        pontoObrigatorio: !colabInfo.dispensado_ponto,
+        pontoObrigatorio: !colabInfo.dispensado_ponto && !recessoInfo && !feriasInfo.emFerias,
         pendenciaObrigatoria
     });
 });
@@ -810,11 +866,10 @@ app.post('/api/ponto/bater', (req, res) => {
         return res.status(400).json({ error: `Você já registrou este ponto hoje às ${pontoExistente.horario}. Não é permitido bater o mesmo ponto duas vezes.` });
     }
 
-    // REGRA 3: Trava de horário de Entrada (Tolerância de 30 min sobre horário de entrada contratual)
-    // Depois do limite (ex: 08:30 padrão ou 07:30 para quem entra às 07:00) fica bloqueado permanentemente no dia
-    if (tipo === 'entrada') {
-        const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
-        const horaEntradaPadrao = colab?.horario_trabalho?.segunda_a_quinta?.entrada || '08:00';
+    // REGRA 3: Trava de horário de Entrada (Tolerância de 30 min sobre horário de entrada conforme escala vigente)
+    const escalaResBater = jornadaEngine.resolverEscalaColaborador(db.data, colab, dataISO);
+    if (tipo === 'entrada' && escalaResBater.isDiaUtilEscala) {
+        const horaEntradaPadrao = escalaResBater.diaConfig?.entrada || '08:00';
         const [ehP, emP] = horaEntradaPadrao.split(':').map(Number);
         const limiteEntrada = ehP * 60 + emP + 30; // 30 min de tolerância
         if (minutoAtual > limiteEntrada) {
@@ -827,7 +882,7 @@ app.post('/api/ponto/bater', (req, res) => {
         }
     }
 
-    const semAlmoco = isSemAlmoco(colab);
+    const semAlmoco = escalaResBater.semAlmoco;
     if (semAlmoco && (tipo === 'saida_almoco' || tipo === 'retorno_almoco')) {
         return res.status(400).json({ error: '🎓 Jornada de Estagiário / Sem Almoço: registre apenas Entrada e Saída Final.' });
     }
@@ -1148,17 +1203,31 @@ app.post('/api/colaborador/atestado', async (req, res) => {
     res.json({ success: true, atestado, mensagem: 'Atestado médico enviado ao RH com sucesso!' });
 });
 
-app.get('/api/colaborador/:id/atestados', (req, res) => {
-    const list = db.data.atestados.filter(a => a.colaborador_id === req.params.id);
+app.get('/api/colaborador/:id/atestados', requireAuth, (req, res) => {
+    if (req.auth.perfil !== 'admin' && req.auth.id !== req.params.id) {
+        return res.status(403).json({ error: 'Acesso negado: você só pode consultar seus próprios atestados.' });
+    }
+    const list = (db.data.atestados || [])
+        .filter(a => a.colaborador_id === req.params.id && !a.vinculo_pendente)
+        .map(a => anexarUrlAssinada(a, req.auth));
     res.json(list);
 });
 
-// 7. Módulo Documentos do Colaborador (Holerites, Certificados, Assinados)
-app.get('/api/colaborador/:id/documentos', (req, res) => {
+// 7. Módulo Documentos do Colaborador (Holerites, Certificados, Assinados) — PRIVACIDADE ESTRITA LGPD
+app.get('/api/colaborador/:id/documentos', requireAuth, (req, res) => {
     const { id } = req.params;
-    const holerites = db.data.holerites.filter(h => h.colaborador_id === id);
-    const certificados = db.data.certificados.filter(c => c.colaborador_id === id);
-    const documentos = db.data.documentos_assinados.filter(d => d.colaborador_id === id);
+    if (req.auth.perfil !== 'admin' && req.auth.id !== id) {
+        return res.status(403).json({ error: 'Acesso negado: você só pode visualizar e baixar seus próprios documentos.' });
+    }
+    const holerites = (db.data.holerites || [])
+        .filter(h => h.colaborador_id === id && !h.vinculo_pendente)
+        .map(h => anexarUrlAssinada(h, req.auth));
+    const certificados = (db.data.certificados || [])
+        .filter(c => c.colaborador_id === id && !c.vinculo_pendente)
+        .map(c => anexarUrlAssinada(c, req.auth));
+    const documentos = (db.data.documentos_assinados || [])
+        .filter(d => d.colaborador_id === id && !d.vinculo_pendente)
+        .map(d => anexarUrlAssinada(d, req.auth));
 
     res.json({ holerites, certificados, documentos });
 });
@@ -1308,14 +1377,18 @@ app.get('/api/gestao/pontos-dia', (req, res) => {
         const pts = pontosData.filter(p => p.colaborador_id === c.id);
         const getPonto = (tipo) => pts.find(p => p.tipo === tipo);
         const feriasInfo = verificarFeriasAtivas(c, dataFiltro);
+        const recessoInfo = jornadaEngine.verificarRecessoAtivo(db.data, c, dataFiltro);
+        const escalaRes = jornadaEngine.resolverEscalaColaborador(db.data, c, dataFiltro);
         const pendencia = isHoje ? verificarPendenciasObrigatorias(c, dataISO, hora, diaSemanaNum) : null;
-        const semAlmoco = isSemAlmoco(c);
+        const semAlmoco = escalaRes.semAlmoco;
         const completoHoje = semAlmoco
             ? (Boolean(getPonto('entrada')) && Boolean(getPonto('saida_final')))
             : (pts.length === 4);
 
         let status = pts.length === 0 ? 'Sem registro' : completoHoje ? 'Completo' : 'Em andamento';
-        if (feriasInfo.emFerias) {
+        if (recessoInfo) {
+            status = 'RECESSO DE FIM DE ANO';
+        } else if (feriasInfo.emFerias) {
             status = 'Em Férias';
         } else if (c.dispensado_ponto && pts.length === 0) {
             status = 'Dispensado';
@@ -1335,6 +1408,10 @@ app.get('/api/gestao/pontos-dia', (req, res) => {
             saida_final: getPonto('saida_final')?.horario || null,
             emFerias: feriasInfo.emFerias,
             feriasInfo,
+            emRecesso: Boolean(recessoInfo),
+            recessoInfo,
+            escalaNome: escalaRes.escala?.nome || null,
+            escalaCargaSemanal: escalaRes.escala?.carga_horaria_semanal || c.carga_horaria,
             semAlmoco,
             dispensadoPonto: Boolean(c.dispensado_ponto),
             pendenciaObrigatoria: pendencia,
@@ -1486,12 +1563,14 @@ app.post('/api/rh/responder-atestado', (req, res) => {
     res.json({ success: true, atestado: item });
 });
 
-// 12. RH - Anexar / Listar / Atualizar / Excluir Holerite, Certificado ou Documento
-app.post('/api/rh/anexar-documento', async (req, res) => {
+// 12. RH - Anexar / Listar / Atualizar / Vincular / Excluir Holerite, Certificado ou Documento
+app.post('/api/rh/anexar-documento', requireAdmin, async (req, res) => {
     const { tipo_doc, colaborador_id, titulo, competencia, carga_horaria, data_emissao, arquivo_nome, arquivo_base64 } = req.body;
+    if (!colaborador_id) return res.status(400).json({ error: 'Selecione o colaborador destinatário do documento.' });
     const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
     if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
 
+    const empresaNorm = jornadaEngine.normalizarEmpresa(colab.empresa);
     const dataHoje = getBrasiliaDateTime().dataBR;
     let storedName = null;
     let arquivoUrl = null;
@@ -1514,8 +1593,10 @@ app.post('/api/rh/anexar-documento', async (req, res) => {
     let criado = null;
     if (tipo_doc === 'holerite') {
         criado = {
-            id: `hol_${Date.now()}`,
+            id: `hol_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
             colaborador_id,
+            empresa: empresaNorm,
+            vinculo_pendente: false,
             competencia: competencia || 'Mês Atual',
             titulo: titulo || `Holerite ${competencia || ''}`.trim(),
             data_envio: dataHoje,
@@ -1523,32 +1604,39 @@ app.post('/api/rh/anexar-documento', async (req, res) => {
             arquivo_nome: nomeFinal,
             arquivo_armazenado: storedName,
             arquivo_url: arquivoUrl,
+            enviado_por: req.auth.nome,
             assinado: false
         };
         db.data.holerites.unshift(criado);
     } else if (tipo_doc === 'certificado') {
         criado = {
-            id: `cert_${Date.now()}`,
+            id: `cert_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
             colaborador_id,
+            empresa: empresaNorm,
+            vinculo_pendente: false,
             titulo: titulo || 'Certificado de Treinamento',
             carga_horaria: carga_horaria || '',
             data_emissao: data_emissao || dataHoje,
             data_disponibilizado: dataHoje,
             arquivo_nome: nomeFinal,
             arquivo_armazenado: storedName,
-            arquivo_url: arquivoUrl
+            arquivo_url: arquivoUrl,
+            enviado_por: req.auth.nome
         };
         db.data.certificados.unshift(criado);
     } else if (tipo_doc === 'documento') {
         criado = {
-            id: `doc_${Date.now()}`,
+            id: `doc_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
             colaborador_id,
+            empresa: empresaNorm,
+            vinculo_pendente: false,
             titulo: titulo || 'Documento / Termo Assinado',
             data_assinatura: dataHoje,
             data_disponibilizado: dataHoje,
             arquivo_nome: nomeFinal,
             arquivo_armazenado: storedName,
             arquivo_url: arquivoUrl,
+            enviado_por: req.auth.nome,
             status: 'Válido'
         };
         db.data.documentos_assinados.unshift(criado);
@@ -1566,25 +1654,73 @@ app.post('/api/rh/anexar-documento', async (req, res) => {
         meta: { tipo_doc, documento_id: criado.id }
     });
 
-    res.json({ success: true, documento: criado, mensagem: 'Documento anexado e disponibilizado com sucesso!' });
+    res.json({ success: true, documento: anexarUrlAssinada(criado, req.auth), mensagem: 'Documento anexado com acesso exclusivo ao colaborador!' });
 });
 
-app.get('/api/rh/documentos', (req, res) => {
-    const colabMap = new Map((db.data.colaboradores || []).map(c => [c.id, c.nome]));
-    const mapItem = (tipo_doc, item) => ({
-        ...item,
-        tipo_doc,
-        colaborador_nome: colabMap.get(item.colaborador_id) || item.colaborador_id
-    });
-    const todos = [
+app.get('/api/rh/documentos', requireAdmin, (req, res) => {
+    const { empresa, colaborador_id, tipo_doc, apenas_pendentes } = req.query;
+    const colabMap = new Map((db.data.colaboradores || []).map(c => [c.id, c]));
+    const mapItem = (tipo, item) => {
+        const owner = item.colaborador_id ? colabMap.get(item.colaborador_id) : null;
+        const emp = owner ? jornadaEngine.normalizarEmpresa(owner.empresa) : (item.empresa || 'Não vinculada');
+        return anexarUrlAssinada({
+            ...item,
+            tipo_doc: tipo,
+            colaborador_nome: owner ? owner.nome : '⚠️ Sem colaborador vinculado',
+            empresa: emp,
+            vinculo_pendente: !owner || Boolean(item.vinculo_pendente)
+        }, req.auth);
+    };
+    let todos = [
         ...(db.data.holerites || []).map(i => mapItem('holerite', i)),
         ...(db.data.certificados || []).map(i => mapItem('certificado', i)),
-        ...(db.data.documentos_assinados || []).map(i => mapItem('documento', i))
+        ...(db.data.documentos_assinados || []).map(i => mapItem('documento', i)),
+        ...(db.data.folhas_ponto || []).map(i => mapItem('folha_ponto', i))
     ];
+    if (empresa && empresa !== 'todas') {
+        const empNorm = jornadaEngine.normalizarEmpresa(empresa);
+        todos = todos.filter(d => jornadaEngine.normalizarEmpresa(d.empresa) === empNorm);
+    }
+    if (colaborador_id) {
+        todos = todos.filter(d => d.colaborador_id === colaborador_id);
+    }
+    if (tipo_doc && tipo_doc !== 'todos') {
+        todos = todos.filter(d => d.tipo_doc === tipo_doc);
+    }
+    if (apenas_pendentes === '1' || apenas_pendentes === 'true') {
+        todos = todos.filter(d => d.vinculo_pendente);
+    }
     res.json(todos);
 });
 
-app.post('/api/rh/documento/:tipo/:id/arquivo', async (req, res) => {
+app.post('/api/rh/documento/:tipo/:id/vincular', requireAdmin, (req, res) => {
+    const { tipo, id } = req.params;
+    const { colaborador_id } = req.body;
+    if (!colaborador_id) return res.status(400).json({ error: 'Selecione o colaborador destinatário.' });
+    const colab = db.data.colaboradores.find(c => c.id === colaborador_id);
+    if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
+
+    const list = tipo === 'holerite' ? db.data.holerites
+        : tipo === 'certificado' ? db.data.certificados
+        : tipo === 'documento' ? db.data.documentos_assinados
+        : tipo === 'folha_ponto' ? db.data.folhas_ponto : null;
+    if (!list) return res.status(400).json({ error: 'Tipo de documento inválido.' });
+
+    const item = list.find(d => d.id === id);
+    if (!item) return res.status(404).json({ error: 'Documento não encontrado.' });
+
+    item.colaborador_id = colab.id;
+    item.empresa = jornadaEngine.normalizarEmpresa(colab.empresa);
+    item.vinculo_pendente = false;
+    if (tipo === 'folha_ponto') {
+        item.colaborador_nome = colab.nome;
+        item.colaborador_empresa = item.empresa;
+    }
+    db.save();
+    return res.json({ success: true, documento: anexarUrlAssinada(item, req.auth), mensagem: `Documento vinculado exclusivamente a ${colab.nome}!` });
+});
+
+app.post('/api/rh/documento/:tipo/:id/arquivo', requireAdmin, async (req, res) => {
     const { tipo, id } = req.params;
     const { arquivo_nome, arquivo_base64 } = req.body;
     if (!arquivo_base64) return res.status(400).json({ error: 'Selecione um arquivo para enviar.' });
@@ -1608,13 +1744,13 @@ app.post('/api/rh/documento/:tipo/:id/arquivo', async (req, res) => {
         item.arquivo_armazenado = storedName;
         item.arquivo_url = `/api/anexos/${storedName}`;
         db.save();
-        return res.json({ success: true, documento: item, mensagem: 'Arquivo atualizado com sucesso!' });
+        return res.json({ success: true, documento: anexarUrlAssinada(item, req.auth), mensagem: 'Arquivo atualizado com sucesso!' });
     } catch (e) {
         return res.status(500).json({ error: 'Erro ao salvar arquivo.' });
     }
 });
 
-app.delete('/api/rh/documento/:tipo/:id', async (req, res) => {
+app.delete('/api/rh/documento/:tipo/:id', requireAdmin, async (req, res) => {
     const { tipo, id } = req.params;
     const list = tipo === 'holerite' ? db.data.holerites
         : tipo === 'certificado' ? db.data.certificados
@@ -1633,15 +1769,27 @@ app.delete('/api/rh/documento/:tipo/:id', async (req, res) => {
 });
 
 // ========================================================
-// 13. MÓDULO FOLHAS DE PONTO (ANEXAR, LISTAR, EXCLUIR)
+// 13. MÓDULO FOLHAS DE PONTO (PRIVADO / LGPD)
 // ========================================================
-app.get('/api/folhas-ponto', (req, res) => {
-    const { colaborador_id, mes, ano } = req.query;
+app.get('/api/folhas-ponto', requireAuth, (req, res) => {
+    const { colaborador_id, mes, ano, empresa } = req.query;
     if (!db.data.folhas_ponto) db.data.folhas_ponto = [];
 
+    if (req.auth.perfil !== 'admin' && colaborador_id && colaborador_id !== req.auth.id) {
+        return res.status(403).json({ error: 'Acesso negado: você só pode consultar suas próprias folhas de ponto.' });
+    }
+
     let list = db.data.folhas_ponto;
-    if (colaborador_id) {
-        list = list.filter(f => f.colaborador_id === colaborador_id);
+    if (req.auth.perfil !== 'admin') {
+        list = list.filter(f => f.colaborador_id === req.auth.id && !f.vinculo_pendente);
+    } else {
+        if (colaborador_id) {
+            list = list.filter(f => f.colaborador_id === colaborador_id);
+        }
+        if (empresa && empresa !== 'todas') {
+            const empNorm = jornadaEngine.normalizarEmpresa(empresa);
+            list = list.filter(f => jornadaEngine.normalizarEmpresa(f.colaborador_empresa || f.empresa) === empNorm);
+        }
     }
     if (mes) {
         list = list.filter(f => String(f.mes) === String(mes));
@@ -1649,10 +1797,10 @@ app.get('/api/folhas-ponto', (req, res) => {
     if (ano) {
         list = list.filter(f => String(f.ano) === String(ano));
     }
-    res.json(list);
+    res.json(list.map(f => anexarUrlAssinada(f, req.auth)));
 });
 
-app.post('/api/rh/anexar-folha-ponto', async (req, res) => {
+app.post('/api/rh/anexar-folha-ponto', requireAdmin, async (req, res) => {
     const { colaborador_id, mes, ano, tipo, titulo, arquivo_nome, arquivo_base64, enviado_por } = req.body;
     if (!colaborador_id) return res.status(400).json({ error: 'Colaborador não informado.' });
     if (!arquivo_base64 && !arquivo_nome) return res.status(400).json({ error: 'Arquivo obrigatório.' });
@@ -1665,21 +1813,18 @@ app.post('/api/rh/anexar-folha-ponto', async (req, res) => {
     const m = parseInt(mes) || (new Date().getMonth() + 1);
     const y = parseInt(ano) || new Date().getFullYear();
     const compStr = `${String(m).padStart(2, '0')}/${y}`;
+    const empresaNorm = jornadaEngine.normalizarEmpresa(colab.empresa);
 
     let filename = arquivo_nome || `Folha_Ponto_${colab.nome.replace(/\s+/g, '_')}_${m}_${y}.pdf`;
     filename = filename.replace(/[^a-zA-Z0-9._-]/g, '_');
 
-    const folhasDir = path.join(__dirname, '..', 'public', 'folhas_pdf');
-    if (!fs.existsSync(folhasDir)) fs.mkdirSync(folhasDir, { recursive: true });
-
-    let arquivoUrl = `/folhas_pdf/${filename}`;
+    let arquivoUrl = null;
     let storedName = null;
 
     if (arquivo_base64) {
         const parsed = parseBase64Attachment(arquivo_base64, filename, 'folha');
         if (parsed) {
-            const targetFile = path.join(folhasDir, filename);
-            fs.writeFileSync(targetFile, parsed.buffer);
+            // Armazenamento privado (nunca grava em public/folhas_pdf)
             storedName = await db.saveAttachment(parsed.storedName, parsed.buffer);
             arquivoUrl = `/api/anexos/${storedName}`;
         }
@@ -1689,7 +1834,9 @@ app.post('/api/rh/anexar-folha-ponto', async (req, res) => {
         id: `folha_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
         colaborador_id: colab.id,
         colaborador_nome: colab.nome,
-        colaborador_empresa: colab.empresa,
+        colaborador_empresa: empresaNorm,
+        empresa: empresaNorm,
+        vinculo_pendente: false,
         mes: m,
         ano: y,
         competencia: compStr,
@@ -1699,17 +1846,17 @@ app.post('/api/rh/anexar-folha-ponto', async (req, res) => {
         arquivo_armazenado: storedName,
         arquivo_url: arquivoUrl,
         enviado_em: getBrasiliaDateTime().dataBR + ' ' + getBrasiliaDateTime().hora,
-        enviado_por: enviado_por || 'Gestão RH'
+        enviado_por: enviado_por || req.auth.nome || 'Gestão RH'
     };
 
     db.data.folhas_ponto = db.data.folhas_ponto.filter(f => !(f.colaborador_id === colab.id && f.competencia === compStr && f.arquivo_nome === filename));
     db.data.folhas_ponto.unshift(novaFolha);
     db.save();
 
-    res.json({ success: true, folha: novaFolha, mensagem: 'Folha de ponto anexada e disponibilizada com sucesso!' });
+    res.json({ success: true, folha: anexarUrlAssinada(novaFolha, req.auth), mensagem: 'Folha de ponto anexada com privacidade exclusiva ao colaborador!' });
 });
 
-app.delete('/api/rh/folha-ponto/:id', (req, res) => {
+app.delete('/api/rh/folha-ponto/:id', requireAdmin, (req, res) => {
     const { id } = req.params;
     if (!db.data.folhas_ponto) db.data.folhas_ponto = [];
     const idx = db.data.folhas_ponto.findIndex(f => f.id === id);
@@ -2121,7 +2268,7 @@ app.post('/api/gestao/colaborador/ferias/registrar-gozadas', (req, res) => {
     res.json({ success: true, mensagem: 'Férias gozadas registradas com sucesso!' });
 });
 
-// 4.7 Folha de Ponto Mensal Oficial (Espelho de Ponto CLT / PDF)
+// 4.7 Folha de Ponto Mensal Oficial (Espelho de Ponto CLT / PDF) — Motor de Escalas & Recesso
 app.get('/api/gestao/folha-ponto-mensal', (req, res) => {
     const { colaborador_id, ano, mes } = req.query;
     if (!colaborador_id) return res.status(400).json({ error: 'Colaborador não informado.' });
@@ -2130,139 +2277,75 @@ app.get('/api/gestao/folha-ponto-mensal', (req, res) => {
     if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
 
     const y = parseInt(ano) || 2026;
-    const m = parseInt(mes) || 11;
+    const m = parseInt(mes) || 12;
 
     const totalDias = new Date(y, m, 0).getDate();
     const diasMes = [];
-    const nomesDiasSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-
-    // Feriados Nacionais de Novembro
-    const feriadosNovembro = {
-        '2026-11-02': 'Feriado Nacional (Finados)',
-        '2026-11-15': 'Feriado Nacional (Proclamação da República)',
-        '2026-11-20': 'Feriado Nacional (Dia da Consciência Negra)'
-    };
+    const escalasUsadas = new Map();
 
     let totalMinutosMes = 0;
+    let totalMinutosPrevistos = 0;
     let diasTrabalhados = 0;
     let totalMinutosExtras = 0;
+    let totalMinutosAtrasos = 0;
+    let totalMinutosSaidaAntecipada = 0;
+    let totalMinutosDebito = 0;
+    let diasRecesso = 0;
 
     for (let d = 1; d <= totalDias; d++) {
         const diaStr = String(d).padStart(2, '0');
         const mesStr = String(m).padStart(2, '0');
         const dataISO = `${y}-${mesStr}-${diaStr}`;
         const dataBR = `${diaStr}/${mesStr}/${y}`;
-        const dt = new Date(y, m - 1, d);
-        const diaSemanaNum = dt.getDay();
-        const diaSemana = nomesDiasSemana[diaSemanaNum];
 
-        const isSabado = (diaSemanaNum === 6);
-        const isDomingo = (diaSemanaNum === 0);
-        const isFeriado = feriadosNovembro[dataISO];
-
-        // Buscar pontos registrados para o dia
         const pontosDia = (db.data.pontos || [])
             .filter(p => p.colaborador_id === colaborador_id && p.data === dataISO)
             .sort((a, b) => a.horario.localeCompare(b.horario));
 
-        const getP = (tipo) => {
-            const pt = pontosDia.find(p => p.tipo === tipo);
-            return pt ? pt.horario.slice(0, 5) : '--:--';
-        };
+        const feriasInfo = verificarFeriasAtivas(colab, dataISO);
+        const calc = jornadaEngine.calcularDiaCompleto(db.data, colab, dataISO, pontosDia, feriasInfo);
 
-        let entrada = getP('entrada');
-        let saidaAlmoco = getP('saida_almoco');
-        let retornoAlmoco = getP('retorno_almoco');
-        let saidaFinal = getP('saida_final');
-
-        let minutosDia = 0;
-        let obs = '';
-
-        if (isDomingo) {
-            obs = 'DSR / Repouso Semanal';
-        } else if (isSabado) {
-            obs = 'Sábado Compensado';
-        } else if (isFeriado) {
-            obs = isFeriado;
-        } else {
-            // Dia útil (Segunda a Sexta)
-            // REGRA DO GABRIEL:
-            // Se tiver batida no dia e faltar alguma, completa com horário normal:
-            // Seg-qui: 08:00 as 18:00 (com almoço 12:00 as 13:00)
-            // Sex: 08:00 as 17:00 (com almoço 12:00 as 13:00)
-            // E se não bateu nada no dia útil, NÃO inclui!
-            const teveBatida = (pontosDia.length > 0 || entrada !== '--:--' || saidaFinal !== '--:--');
-
-            if (teveBatida) {
-                const isSexta = (diaSemanaNum === 5);
-                const saidaEsperada = isSexta ? '17:00' : '18:00';
-
-                if (entrada === '--:--') entrada = '08:00';
-                if (saidaAlmoco === '--:--') saidaAlmoco = '12:00';
-                if (retornoAlmoco === '--:--') retornoAlmoco = '13:00';
-                if (saidaFinal === '--:--') saidaFinal = saidaEsperada;
-
-                // Calcular minutos trabalhados
-                const [eH, eM] = entrada.split(':').map(Number);
-                const [sH, sM] = saidaFinal.split(':').map(Number);
-                let totalMin = (sH * 60 + sM) - (eH * 60 + eM);
-
-                // Descontar intervalo de almoço
-                const [a1H, a1M] = saidaAlmoco.split(':').map(Number);
-                const [a2H, a2M] = retornoAlmoco.split(':').map(Number);
-                const almoco = (a2H * 60 + a2M) - (a1H * 60 + a1M);
-                if (almoco > 0) totalMin -= almoco;
-
-                totalMin = Math.max(0, totalMin);
-                minutosDia = totalMin;
-                totalMinutosMes += totalMin;
-                diasTrabalhados++;
-
-                const metaDiaMin = isSexta ? 480 : 540; // 8h na sexta (480 min), 9h seg-qui (540 min)
-                if (totalMin > metaDiaMin) {
-                    totalMinutosExtras += (totalMin - metaDiaMin);
-                    obs = `Jornada cumprida (+${Math.floor((totalMin - metaDiaMin)/60)}h${(totalMin - metaDiaMin)%60}m extra)`;
-                } else {
-                    obs = 'Jornada normal cumprida';
-                }
-            } else {
-                // Dia sem bater: não inclui
-                obs = 'Sem marcação / Não trabalhado';
-            }
+        if (calc.escalaId && !escalasUsadas.has(calc.escalaId)) {
+            escalasUsadas.set(calc.escalaId, { id: calc.escalaId, nome: calc.escalaNome, cargaSemanal: calc.escalaCargaSemanal });
         }
 
-        const formatMin = (mins) => {
-            if (mins <= 0) return '--:--';
-            const hh = String(Math.floor(mins / 60)).padStart(2, '0');
-            const mm = String(mins % 60).padStart(2, '0');
-            return `${hh}:${mm}`;
-        };
+        if (calc.recesso) diasRecesso++;
+        if (calc.minutosTrabalhados > 0) {
+            diasTrabalhados++;
+            totalMinutosMes += calc.minutosTrabalhados;
+        }
+        totalMinutosPrevistos += calc.metaPrevista;
+        totalMinutosExtras += (calc.extra50Min + calc.extra100Min);
+        totalMinutosAtrasos += calc.atrasoMin;
+        totalMinutosSaidaAntecipada += calc.saidaAntecipadaMin;
+        totalMinutosDebito += calc.debitoMin;
 
         diasMes.push({
             dia: d,
+            dataISO,
             dataBR,
-            diaSemana,
-            isFimDeSemana: (isSabado || isDomingo || Boolean(isFeriado)),
-            entrada,
-            saidaAlmoco,
-            retornoAlmoco,
-            saidaFinal,
-            totalHoras: formatMin(minutosDia),
-            obs
+            diaSemana: calc.diaSemana,
+            isFimDeSemana: (calc.isDescansoSemanal || calc.isFeriado),
+            entrada: calc.entrada,
+            saidaAlmoco: calc.saidaAlmoco,
+            retornoAlmoco: calc.retornoAlmoco,
+            saidaFinal: calc.saidaFinal,
+            totalHoras: jornadaEngine.formatMinHHMM(calc.minutosTrabalhados),
+            metaDia: jornadaEngine.formatMinHHMM(calc.metaPrevista),
+            escalaNome: calc.escalaNome,
+            atrasoMin: calc.atrasoMin,
+            saidaAntecipadaMin: calc.saidaAntecipadaMin,
+            tag: calc.tag,
+            obs: calc.situacao
         });
     }
 
-    const formatTotalHoras = (mins) => {
-        const hh = Math.floor(mins / 60);
-        const mm = String(mins % 60).padStart(2, '0');
-        return `${hh}h${mm}`;
-    };
-
+    const saldoGeralMin = totalMinutosExtras - totalMinutosDebito;
     const mesesNomes = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
     res.json({
         empresa: {
-            nome: colab.empresa || 'B2 Energia Solar & LB Blocos Leves',
+            nome: jornadaEngine.normalizarEmpresa(colab.empresa),
             razaoSocial: 'B2 ENERGIA SOLAR & LB BLOCOS LTDA',
             cnpj: '45.123.890/0001-99',
             endereco: 'Vitória / Serra - ES'
@@ -2272,7 +2355,7 @@ app.get('/api/gestao/folha-ponto-mensal', (req, res) => {
             nome: colab.nome,
             cpf: colab.cpf,
             cargo: colab.cargo,
-            empresa: colab.empresa,
+            empresa: jornadaEngine.normalizarEmpresa(colab.empresa),
             dataAdmissao: colab.data_admissao || colab.dataAdmissao || '01/01/2026'
         },
         periodo: {
@@ -2280,10 +2363,16 @@ app.get('/api/gestao/folha-ponto-mensal', (req, res) => {
             ano: y,
             mesExtenso: mesesNomes[m - 1]
         },
+        escalasVigentesNoMes: Array.from(escalasUsadas.values()),
         totais: {
             diasTrabalhados,
-            totalHorasTrabalhadas: formatTotalHoras(totalMinutosMes),
-            totalHorasExtras: formatTotalHoras(totalMinutosExtras)
+            diasRecesso,
+            totalHorasTrabalhadas: jornadaEngine.formatMinHoras(totalMinutosMes),
+            totalHorasPrevistas: jornadaEngine.formatMinHoras(totalMinutosPrevistos),
+            totalHorasExtras: jornadaEngine.formatMinHoras(totalMinutosExtras),
+            totalAtrasos: jornadaEngine.formatMinHoras(totalMinutosAtrasos),
+            totalSaidasAntecipadas: jornadaEngine.formatMinHoras(totalMinutosSaidaAntecipada),
+            saldoBancoHoras: jornadaEngine.formatSaldoMin(saldoGeralMin)
         },
         dias: diasMes
     });
@@ -2303,22 +2392,19 @@ app.get('/api/colaborador/:id/extrato-horas', (req, res) => {
     if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
 
     const y = parseInt(ano) || 2026;
-    const m = parseInt(mes) || 11;
+    const m = parseInt(mes) || 12;
     const totalDias = new Date(y, m, 0).getDate();
-
-    const feriadosNovembro = {
-        '2026-11-02': 'Feriado Nacional (Finados)',
-        '2026-11-15': 'Feriado Nacional (Proclamação da República)',
-        '2026-11-20': 'Feriado Nacional (Dia da Consciência Negra)'
-    };
-    const nomesDias = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
     let totalMinutosTrabalhados = 0;
     let totalMinutosPrevistos = 0;
     let totalMinutosExtras50 = 0;
     let totalMinutosExtras100 = 0;
     let totalMinutosDebito = 0;
+    let totalMinutosAtrasos = 0;
+    let totalMinutosSaidasAntecipadas = 0;
     let diasTrabalhados = 0;
+    let diasRecesso = 0;
+    const escalasUsadas = new Map();
 
     const dias = [];
 
@@ -2327,144 +2413,68 @@ app.get('/api/colaborador/:id/extrato-horas', (req, res) => {
         const mStr = String(m).padStart(2, '0');
         const dataISO = `${y}-${mStr}-${dStr}`;
         const dataBR = `${dStr}/${mStr}/${y}`;
-        const dt = new Date(y, m - 1, d);
-        const diaSemanaNum = dt.getDay();
-        const diaSemana = nomesDias[diaSemanaNum];
-
-        const isSabado = (diaSemanaNum === 6);
-        const isDomingo = (diaSemanaNum === 0);
-        const feriadoNome = feriadosNovembro[dataISO];
-        const isFeriado = Boolean(feriadoNome);
-        const isSexta = (diaSemanaNum === 5);
-        const isDiaUtil = (!isSabado && !isDomingo && !isFeriado);
 
         const pontosDia = (db.data.pontos || []).filter(p => p.colaborador_id === id && p.data === dataISO);
-        const getP = (tipo) => pontosDia.find(p => p.tipo === tipo);
+        const feriasInfo = verificarFeriasAtivas(colab, dataISO);
+        const calc = jornadaEngine.calcularDiaCompleto(db.data, colab, dataISO, pontosDia, feriasInfo);
 
-        const pEntrada = getP('entrada');
-        const pSaidaAlmoco = getP('saida_almoco');
-        const pRetornoAlmoco = getP('retorno_almoco');
-        const pSaidaFinal = getP('saida_final');
+        if (calc.escalaId && !escalasUsadas.has(calc.escalaId)) {
+            escalasUsadas.set(calc.escalaId, {
+                id: calc.escalaId,
+                nome: calc.escalaNome,
+                cargaSemanal: calc.escalaCargaSemanal,
+                origem: calc.origemEscala
+            });
+        }
 
-        const entrada = pEntrada ? pEntrada.horario.slice(0, 5) : '--:--';
-        const saidaAlmoco = pSaidaAlmoco ? pSaidaAlmoco.horario.slice(0, 5) : '--:--';
-        const retornoAlmoco = pRetornoAlmoco ? pRetornoAlmoco.horario.slice(0, 5) : '--:--';
-        const saidaFinal = pSaidaFinal ? pSaidaFinal.horario.slice(0, 5) : '--:--';
-
-        // Detalhes de ajuste manual
         const ptsAjustados = pontosDia.filter(p => p.editado_manual);
         const teveAjuste = ptsAjustados.length > 0;
         const motivoAjuste = teveAjuste ? (ptsAjustados[0].motivo_manual || 'Ajuste autorizado pelo RH') : '';
         const ajustadoPor = teveAjuste ? (ptsAjustados[0].ajustado_por || 'RH') : '';
         const ajustadoEm = teveAjuste ? (ptsAjustados[0].ajustado_em || '') : '';
 
-        const colabSemAlmoco = isSemAlmoco(colab);
-        let minutosTrabalhados = 0;
-        if (pEntrada && pSaidaFinal) {
-            const [eH, eM] = entrada.split(':').map(Number);
-            const [sH, sM] = saidaFinal.split(':').map(Number);
-            let bruta = (sH * 60 + sM) - (eH * 60 + eM);
-
-            if (!colabSemAlmoco) {
-                if (pSaidaAlmoco && pRetornoAlmoco) {
-                    const [a1H, a1M] = saidaAlmoco.split(':').map(Number);
-                    const [a2H, a2M] = retornoAlmoco.split(':').map(Number);
-                    const alm = (a2H * 60 + a2M) - (a1H * 60 + a1M);
-                    if (alm > 0) bruta -= alm;
-                } else {
-                    bruta -= 60;
-                }
-            }
-            minutosTrabalhados = Math.max(0, bruta);
-        }
-
-        let metaPrevista = 0;
-        if (isDiaUtil) {
-            if (colabSemAlmoco) {
-                metaPrevista = Math.round(((colab.carga_horaria || 30) / 5) * 60); // Ex: 6h/dia = 360 min
-            } else {
-                metaPrevista = isSexta ? (8 * 60) : (9 * 60); // 8h sexta, 9h seg-qui
-            }
-            totalMinutosPrevistos += metaPrevista;
-        }
-
-        let extra50 = 0;
-        let extra100 = 0;
-        let debito = 0;
-        let saldoDia = 0;
-        let situacao = 'Sem Registro';
-
-        if (isDomingo) situacao = 'DSR / Domingo';
-        else if (isSabado) situacao = 'Sábado Compensado';
-        else if (isFeriado) situacao = feriadoNome;
-
-        if (minutosTrabalhados > 0) {
+        if (calc.recesso) diasRecesso++;
+        if (calc.minutosTrabalhados > 0) {
             diasTrabalhados++;
-            totalMinutosTrabalhados += minutosTrabalhados;
-
-            if (isDiaUtil) {
-                if (minutosTrabalhados > metaPrevista) {
-                    extra50 = minutosTrabalhados - metaPrevista;
-                    totalMinutosExtras50 += extra50;
-                    saldoDia = extra50;
-                    situacao = `Jornada Normal (+${Math.floor(extra50/60)}h${extra50%60}m extra 50%)`;
-                } else if (minutosTrabalhados < metaPrevista) {
-                    debito = metaPrevista - minutosTrabalhados;
-                    totalMinutosDebito += debito;
-                    saldoDia = -debito;
-                    situacao = `Jornada Incompleta (-${Math.floor(debito/60)}h${debito%60}m)`;
-                } else {
-                    situacao = 'Jornada Normal Cumprida';
-                }
-            } else {
-                extra100 = minutosTrabalhados;
-                totalMinutosExtras100 += extra100;
-                saldoDia = extra100;
-                situacao = `Extra 100% (+${Math.floor(extra100/60)}h${extra100%60}m)`;
-            }
-        } else if (isDiaUtil) {
-            debito = metaPrevista;
-            totalMinutosDebito += debito;
-            saldoDia = -debito;
-            situacao = 'Falta / Sem Marcação';
+            totalMinutosTrabalhados += calc.minutosTrabalhados;
         }
-
-        const fmt = (min) => {
-            if (min === 0) return '0h00';
-            const sig = min < 0 ? '-' : '+';
-            const abs = Math.abs(min);
-            const hh = Math.floor(abs / 60);
-            const mm = String(abs % 60).padStart(2, '0');
-            return `${sig}${hh}h${mm}`;
-        };
-
-        const fmtAbs = (min) => {
-            if (min <= 0) return '0h00';
-            const hh = Math.floor(min / 60);
-            const mm = String(min % 60).padStart(2, '0');
-            return `${hh}h${mm}`;
-        };
+        totalMinutosPrevistos += calc.metaPrevista;
+        totalMinutosExtras50 += calc.extra50Min;
+        totalMinutosExtras100 += calc.extra100Min;
+        totalMinutosDebito += calc.debitoMin;
+        totalMinutosAtrasos += calc.atrasoMin;
+        totalMinutosSaidasAntecipadas += calc.saidaAntecipadaMin;
 
         dias.push({
             dia: d,
             dataISO,
             dataBR,
-            diaSemana,
-            isDiaUtil,
-            isFimDeSemana: (isSabado || isDomingo || isFeriado),
-            entrada,
-            saidaAlmoco,
-            retornoAlmoco,
-            saidaFinal,
-            minutosTrabalhados,
-            horasTrabalhadasFormatada: minutosTrabalhados > 0 ? fmtAbs(minutosTrabalhados) : '--:--',
-            metaPrevistaFormatada: metaPrevista > 0 ? fmtAbs(metaPrevista) : '--:--',
-            saldoMin: saldoDia,
-            saldoFormatado: saldoDia !== 0 ? fmt(saldoDia) : '0h00',
-            extra50Min: extra50,
-            extra100Min: extra100,
-            debitoMin: debito,
-            situacao,
+            diaSemana: calc.diaSemana,
+            isDiaUtil: calc.isDiaUtil,
+            isFimDeSemana: (calc.isDescansoSemanal || calc.isFeriado),
+            escalaId: calc.escalaId,
+            escalaNome: calc.escalaNome,
+            escalaCargaSemanal: calc.escalaCargaSemanal,
+            horarioPrevisto: calc.horarioPrevisto,
+            entrada: calc.entrada,
+            saidaAlmoco: calc.saidaAlmoco,
+            retornoAlmoco: calc.retornoAlmoco,
+            saidaFinal: calc.saidaFinal,
+            minutosTrabalhados: calc.minutosTrabalhados,
+            horasTrabalhadasFormatada: calc.minutosTrabalhados > 0 ? jornadaEngine.formatMinHoras(calc.minutosTrabalhados) : '--:--',
+            metaPrevistaMin: calc.metaPrevista,
+            metaPrevistaFormatada: calc.metaPrevista > 0 ? jornadaEngine.formatMinHoras(calc.metaPrevista) : '--:--',
+            saldoMin: calc.saldoMin,
+            saldoFormatado: jornadaEngine.formatSaldoMin(calc.saldoMin),
+            extra50Min: calc.extra50Min,
+            extra100Min: calc.extra100Min,
+            debitoMin: calc.debitoMin,
+            atrasoMin: calc.atrasoMin,
+            saidaAntecipadaMin: calc.saidaAntecipadaMin,
+            falta: calc.falta,
+            tag: calc.tag,
+            recesso: calc.recesso,
+            situacao: calc.situacao,
             teveAjuste,
             motivoAjuste,
             ajustadoPor,
@@ -2473,19 +2483,6 @@ app.get('/api/colaborador/:id/extrato-horas', (req, res) => {
     }
 
     const saldoGeralMin = (totalMinutosExtras50 + totalMinutosExtras100) - totalMinutosDebito;
-    const fmtTotal = (min) => {
-        const sig = min < 0 ? '-' : '+';
-        const abs = Math.abs(min);
-        const hh = Math.floor(abs / 60);
-        const mm = String(abs % 60).padStart(2, '0');
-        return `${sig}${hh}h${mm}`;
-    };
-    const fmtAbsTotal = (min) => {
-        const hh = Math.floor(min / 60);
-        const mm = String(min % 60).padStart(2, '0');
-        return `${hh}h${mm}`;
-    };
-
     const mesesNomes = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
     res.json({
@@ -2494,7 +2491,7 @@ app.get('/api/colaborador/:id/extrato-horas', (req, res) => {
             nome: colab.nome,
             cpf: colab.cpf,
             cargo: colab.cargo,
-            empresa: colab.empresa
+            empresa: jornadaEngine.normalizarEmpresa(colab.empresa)
         },
         periodo: {
             mes: m,
@@ -2502,26 +2499,593 @@ app.get('/api/colaborador/:id/extrato-horas', (req, res) => {
             mesExtenso: mesesNomes[m - 1],
             competencia: `${String(m).padStart(2, '0')}/${y}`
         },
+        escalasVigentesNoMes: Array.from(escalasUsadas.values()),
         totais: {
             diasTrabalhados,
+            diasRecesso,
             totalTrabalhadoMinutos: totalMinutosTrabalhados,
-            totalTrabalhadoFormatado: fmtAbsTotal(totalMinutosTrabalhados),
+            totalTrabalhadoFormatado: jornadaEngine.formatMinHoras(totalMinutosTrabalhados),
             totalPrevistoMinutos: totalMinutosPrevistos,
-            totalPrevistoFormatado: fmtAbsTotal(totalMinutosPrevistos),
+            totalPrevistoFormatado: jornadaEngine.formatMinHoras(totalMinutosPrevistos),
             totalExtras50Minutos: totalMinutosExtras50,
-            totalExtras50Formatado: fmtTotal(totalMinutosExtras50),
+            totalExtras50Formatado: jornadaEngine.formatSaldoMin(totalMinutosExtras50),
             totalExtras100Minutos: totalMinutosExtras100,
-            totalExtras100Formatado: fmtTotal(totalMinutosExtras100),
+            totalExtras100Formatado: jornadaEngine.formatSaldoMin(totalMinutosExtras100),
             totalExtrasGeralMinutos: (totalMinutosExtras50 + totalMinutosExtras100),
-            totalExtrasGeralFormatado: fmtTotal(totalMinutosExtras50 + totalMinutosExtras100),
+            totalExtrasGeralFormatado: jornadaEngine.formatSaldoMin(totalMinutosExtras50 + totalMinutosExtras100),
             totalDebitoMinutos: totalMinutosDebito,
-            totalDebitoFormatado: fmtTotal(-totalMinutosDebito),
+            totalDebitoFormatado: jornadaEngine.formatSaldoMin(-totalMinutosDebito),
+            totalAtrasosMinutos: totalMinutosAtrasos,
+            totalAtrasosFormatado: jornadaEngine.formatMinHoras(totalMinutosAtrasos),
+            totalSaidasAntecipadasMinutos: totalMinutosSaidasAntecipadas,
+            totalSaidasAntecipadasFormatado: jornadaEngine.formatMinHoras(totalMinutosSaidasAntecipadas),
             saldoBancoHorasMinutos: saldoGeralMin,
-            saldoBancoHorasFormatado: fmtTotal(saldoGeralMin),
+            saldoBancoHorasFormatado: jornadaEngine.formatSaldoMin(saldoGeralMin),
             saldoStatus: saldoGeralMin > 0 ? 'positivo' : (saldoGeralMin < 0 ? 'negativo' : 'zerado')
         },
         dias
     });
+});
+
+// ========================================================
+// 14B. GESTÃO DE ESCALAS E JORNADAS (ADMIN + CONSULTA COLAB)
+// ========================================================
+function registrarHistoricoEscala({ admin, acao, escala_anterior, nova_escala, vigencia_inicio, colaboradores_afetados }) {
+    if (!Array.isArray(db.data.historico_escalas)) db.data.historico_escalas = [];
+    const { dataBR, hora, timestamp } = getBrasiliaDateTime();
+    db.data.historico_escalas.unshift({
+        id: `hist_esc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        admin_id: admin?.id || 'admin',
+        admin_nome: admin?.nome || 'Administrador',
+        data_hora: `${dataBR} às ${hora.slice(0, 5)}`,
+        data_hora_iso: timestamp,
+        acao,
+        escala_anterior: escala_anterior || null,
+        nova_escala: nova_escala || null,
+        vigencia_inicio: vigencia_inicio || null,
+        colaboradores_afetados: colaboradores_afetados || []
+    });
+    if (db.data.historico_escalas.length > 500) {
+        db.data.historico_escalas = db.data.historico_escalas.slice(0, 500);
+    }
+}
+
+app.get('/api/escalas', requireAuth, (req, res) => {
+    const { dataISO } = getBrasiliaDateTime();
+    const { empresa, incluir_inativas } = req.query;
+    let escalas = (db.data.escalas || []).map(e => {
+        const calc = jornadaEngine.calcularCargaEscala(e.dias_semana);
+        const div = jornadaEngine.verificarDivergenciaCarga(e.carga_horaria_semanal, e.dias_semana);
+        let statusVigencia = 'vigente';
+        if (e.ativa === false) statusVigencia = 'inativa';
+        else if (e.vigencia_inicio && dataISO < e.vigencia_inicio) statusVigencia = 'futura';
+        else if (e.vigencia_fim && dataISO > e.vigencia_fim) statusVigencia = 'encerrada';
+        return {
+            ...e,
+            carga_calculada_horas: calc.horasSemanais,
+            dias_detalhes: calc.diasDetalhes,
+            divergencia: div,
+            status_vigencia: statusVigencia
+        };
+    });
+    if (incluir_inativas !== '1' && incluir_inativas !== 'true') {
+        escalas = escalas.filter(e => e.ativa !== false);
+    }
+    if (empresa && empresa !== 'todas') {
+        const empNorm = jornadaEngine.normalizarEmpresa(empresa);
+        escalas = escalas.filter(e => e.escopo === 'geral' || jornadaEngine.normalizarEmpresa(e.empresa) === empNorm);
+    }
+    const colabMap = new Map((db.data.colaboradores || []).map(c => [c.id, c]));
+    const escalaMap = new Map((db.data.escalas || []).map(e => [e.id, e]));
+    const atribuicoes = (db.data.atribuicoes_escalas || []).map(a => {
+        const c = a.colaborador_id ? colabMap.get(a.colaborador_id) : null;
+        const e = escalaMap.get(a.escala_id);
+        let statusVigencia = 'vigente';
+        if (a.ativa === false) statusVigencia = 'inativa';
+        else if (a.vigencia_inicio && dataISO < a.vigencia_inicio) statusVigencia = 'futura';
+        else if (a.vigencia_fim && dataISO > a.vigencia_fim) statusVigencia = 'encerrada';
+        return {
+            ...a,
+            colaborador_nome: c ? c.nome : null,
+            colaborador_empresa: c ? jornadaEngine.normalizarEmpresa(c.empresa) : (a.empresa || null),
+            escala_nome: e ? e.nome : a.escala_id,
+            status_vigencia: statusVigencia
+        };
+    });
+    res.json({ dataAtual: dataISO, escalas, atribuicoes });
+});
+
+app.get('/api/colaborador/:id/minha-escala', requireAuth, (req, res) => {
+    const { id } = req.params;
+    if (req.auth.perfil !== 'admin' && req.auth.id !== id) {
+        return res.status(403).json({ error: 'Acesso negado: você só pode consultar sua própria escala.' });
+    }
+    const colab = db.data.colaboradores.find(c => c.id === id);
+    if (!colab) return res.status(404).json({ error: 'Colaborador não encontrado.' });
+
+    const { dataISO } = getBrasiliaDateTime();
+    const atual = jornadaEngine.resolverEscalaColaborador(db.data, colab, dataISO);
+    const empNorm = jornadaEngine.normalizarEmpresa(colab.empresa);
+
+    // Próxima alteração futura programada (individual ou empresa)
+    const futurasAtrib = (db.data.atribuicoes_escalas || [])
+        .filter(a => a.ativa !== false && a.vigencia_inicio && a.vigencia_inicio > dataISO && (
+            (a.tipo === 'colaborador' && a.colaborador_id === colab.id) ||
+            (a.tipo === 'empresa' && jornadaEngine.normalizarEmpresa(a.empresa) === empNorm)
+        ))
+        .map(a => {
+            const esc = (db.data.escalas || []).find(e => e.id === a.escala_id && e.ativa !== false);
+            return esc ? { vigencia_inicio: a.vigencia_inicio, origem: a.tipo, escala: esc } : null;
+        })
+        .filter(Boolean);
+
+    const futurasEscalas = (db.data.escalas || [])
+        .filter(e => e.ativa !== false && e.escopo === 'empresa' && jornadaEngine.normalizarEmpresa(e.empresa) === empNorm && e.vigencia_inicio && e.vigencia_inicio > dataISO)
+        .map(e => ({ vigencia_inicio: e.vigencia_inicio, origem: 'empresa', escala: e }));
+
+    const todasFuturas = [...futurasAtrib, ...futurasEscalas]
+        .sort((a, b) => a.vigencia_inicio.localeCompare(b.vigencia_inicio));
+
+    res.json({
+        dataAtual: dataISO,
+        colaborador: { id: colab.id, nome: colab.nome, empresa: empNorm },
+        escalaAtual: {
+            ...atual.escala,
+            origem: atual.origem,
+            vigencia_inicio: atual.vigencia_inicio,
+            carga_calculada: jornadaEngine.calcularCargaEscala(atual.escala.dias_semana)
+        },
+        proximasAlteracoes: todasFuturas.slice(0, 5)
+    });
+});
+
+app.post('/api/escalas', requireAdmin, (req, res) => {
+    const {
+        nome, descricao, escopo, empresa, escala_tipo,
+        vigencia_inicio, vigencia_fim, carga_horaria_semanal,
+        dias_semana, confirmar_divergencia
+    } = req.body;
+
+    if (!nome || !nome.trim()) return res.status(400).json({ error: 'Informe o nome da escala.' });
+    if (!vigencia_inicio) return res.status(400).json({ error: 'Informe a data de início da vigência.' });
+    if (!dias_semana || typeof dias_semana !== 'object') return res.status(400).json({ error: 'Configure os horários dos dias da semana.' });
+
+    const calc = jornadaEngine.calcularCargaEscala(dias_semana);
+    const cargaFinal = Number(carga_horaria_semanal) > 0 ? Number(carga_horaria_semanal) : calc.horasSemanais;
+    const div = jornadaEngine.verificarDivergenciaCarga(cargaFinal, dias_semana);
+
+    if (div.divergente && !confirmar_divergencia) {
+        return res.status(409).json({
+            requer_confirmacao: true,
+            divergencia: div,
+            error: div.mensagem
+        });
+    }
+
+    const { dataBR, hora } = getBrasiliaDateTime();
+    const novaEscala = {
+        id: `esc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        nome: nome.trim(),
+        descricao: (descricao || '').trim(),
+        escopo: escopo || 'empresa',
+        empresa: escopo === 'geral' ? 'Todas' : jornadaEngine.normalizarEmpresa(empresa || 'B2 Energia Solar'),
+        escala_tipo: escala_tipo || '5x2',
+        vigencia_inicio,
+        vigencia_fim: vigencia_fim || null,
+        carga_horaria_semanal: cargaFinal,
+        dias_semana,
+        ativa: true,
+        criado_por: req.auth.nome,
+        criado_em: `${dataBR} ${hora.slice(0, 5)}`
+    };
+
+    db.data.escalas.push(novaEscala);
+    const afetados = novaEscala.escopo === 'empresa'
+        ? db.data.colaboradores.filter(c => c.ativo !== false && jornadaEngine.normalizarEmpresa(c.empresa) === novaEscala.empresa).map(c => ({ id: c.id, nome: c.nome, empresa: jornadaEngine.normalizarEmpresa(c.empresa) }))
+        : [];
+
+    registrarHistoricoEscala({
+        admin: req.auth,
+        acao: 'criacao',
+        escala_anterior: null,
+        nova_escala: { id: novaEscala.id, nome: novaEscala.nome, carga_horaria_semanal: novaEscala.carga_horaria_semanal },
+        vigencia_inicio: novaEscala.vigencia_inicio,
+        colaboradores_afetados: afetados
+    });
+    db.save();
+    broadcastEvent('escala_atualizada', { escala_id: novaEscala.id }, 'all');
+
+    res.json({ success: true, escala: novaEscala, carga_calculada: calc, divergencia: div, mensagem: 'Escala criada com sucesso!' });
+});
+
+app.put('/api/escalas/:id', requireAdmin, (req, res) => {
+    const esc = (db.data.escalas || []).find(e => e.id === req.params.id);
+    if (!esc) return res.status(404).json({ error: 'Escala não encontrada.' });
+
+    const {
+        nome, descricao, escopo, empresa, escala_tipo,
+        vigencia_inicio, vigencia_fim, carga_horaria_semanal,
+        dias_semana, confirmar_divergencia
+    } = req.body;
+
+    if (!vigencia_inicio) return res.status(400).json({ error: 'Toda alteração deve possuir uma data de vigência.' });
+
+    const diasNovos = dias_semana || esc.dias_semana;
+    const calc = jornadaEngine.calcularCargaEscala(diasNovos);
+    const cargaFinal = Number(carga_horaria_semanal) > 0 ? Number(carga_horaria_semanal) : calc.horasSemanais;
+    const div = jornadaEngine.verificarDivergenciaCarga(cargaFinal, diasNovos);
+
+    if (div.divergente && !confirmar_divergencia) {
+        return res.status(409).json({
+            requer_confirmacao: true,
+            divergencia: div,
+            error: div.mensagem
+        });
+    }
+
+    const anteriorSnapshot = {
+        id: esc.id,
+        nome: esc.nome,
+        carga_horaria_semanal: esc.carga_horaria_semanal,
+        vigencia_inicio: esc.vigencia_inicio,
+        empresa: esc.empresa
+    };
+
+    if (nome) esc.nome = nome.trim();
+    if (descricao !== undefined) esc.descricao = String(descricao).trim();
+    if (escopo) esc.escopo = escopo;
+    if (empresa) esc.empresa = esc.escopo === 'geral' ? 'Todas' : jornadaEngine.normalizarEmpresa(empresa);
+    if (escala_tipo) esc.escala_tipo = escala_tipo;
+    esc.vigencia_inicio = vigencia_inicio;
+    esc.vigencia_fim = vigencia_fim || null;
+    esc.carga_horaria_semanal = cargaFinal;
+    esc.dias_semana = diasNovos;
+    const { dataBR, hora } = getBrasiliaDateTime();
+    esc.atualizado_por = req.auth.nome;
+    esc.atualizado_em = `${dataBR} ${hora.slice(0, 5)}`;
+
+    const afetados = esc.escopo === 'empresa'
+        ? db.data.colaboradores.filter(c => c.ativo !== false && jornadaEngine.normalizarEmpresa(c.empresa) === esc.empresa).map(c => ({ id: c.id, nome: c.nome, empresa: jornadaEngine.normalizarEmpresa(c.empresa) }))
+        : [];
+
+    registrarHistoricoEscala({
+        admin: req.auth,
+        acao: 'edicao',
+        escala_anterior: anteriorSnapshot,
+        nova_escala: { id: esc.id, nome: esc.nome, carga_horaria_semanal: esc.carga_horaria_semanal, vigencia_inicio: esc.vigencia_inicio },
+        vigencia_inicio: esc.vigencia_inicio,
+        colaboradores_afetados: afetados
+    });
+    db.save();
+    broadcastEvent('escala_atualizada', { escala_id: esc.id }, 'all');
+
+    res.json({ success: true, escala: esc, carga_calculada: calc, divergencia: div, mensagem: 'Escala atualizada com sucesso!' });
+});
+
+app.post('/api/escalas/:id/duplicar', requireAdmin, (req, res) => {
+    const orig = (db.data.escalas || []).find(e => e.id === req.params.id);
+    if (!orig) return res.status(404).json({ error: 'Escala não encontrada.' });
+
+    const { dataBR, hora, dataISO } = getBrasiliaDateTime();
+    const copia = {
+        ...JSON.parse(JSON.stringify(orig)),
+        id: `esc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        nome: `${orig.nome} (Cópia)`,
+        vigencia_inicio: req.body?.vigencia_inicio || dataISO,
+        vigencia_fim: null,
+        ativa: true,
+        sistema_padrao: false,
+        criado_por: req.auth.nome,
+        criado_em: `${dataBR} ${hora.slice(0, 5)}`
+    };
+    db.data.escalas.push(copia);
+    registrarHistoricoEscala({
+        admin: req.auth,
+        acao: 'duplicacao',
+        escala_anterior: { id: orig.id, nome: orig.nome },
+        nova_escala: { id: copia.id, nome: copia.nome, carga_horaria_semanal: copia.carga_horaria_semanal },
+        vigencia_inicio: copia.vigencia_inicio,
+        colaboradores_afetados: []
+    });
+    db.save();
+    res.json({ success: true, escala: copia, mensagem: 'Escala duplicada com sucesso!' });
+});
+
+app.post('/api/escalas/:id/status', requireAdmin, (req, res) => {
+    const esc = (db.data.escalas || []).find(e => e.id === req.params.id);
+    if (!esc) return res.status(404).json({ error: 'Escala não encontrada.' });
+
+    const ativa = Boolean(req.body.ativa);
+    esc.ativa = ativa;
+    registrarHistoricoEscala({
+        admin: req.auth,
+        acao: ativa ? 'reativacao' : 'desativacao',
+        escala_anterior: { id: esc.id, nome: esc.nome, ativa: !ativa },
+        nova_escala: { id: esc.id, nome: esc.nome, ativa },
+        vigencia_inicio: esc.vigencia_inicio,
+        colaboradores_afetados: []
+    });
+    db.save();
+    broadcastEvent('escala_atualizada', { escala_id: esc.id }, 'all');
+    res.json({ success: true, escala: esc, mensagem: ativa ? 'Escala reativada!' : 'Escala desativada com sucesso!' });
+});
+
+app.post('/api/escalas/aplicar', requireAdmin, (req, res) => {
+    const { escala_id, tipo, empresa, colaborador_ids, vigencia_inicio, vigencia_fim } = req.body;
+    const esc = (db.data.escalas || []).find(e => e.id === escala_id && e.ativa !== false);
+    if (!esc) return res.status(404).json({ error: 'Escala ativa não encontrada.' });
+    if (!vigencia_inicio) return res.status(400).json({ error: 'Informe a data de início da vigência.' });
+
+    const { dataBR, hora, timestamp } = getBrasiliaDateTime();
+    const criadas = [];
+    const afetados = [];
+    let escalaAnteriorResumo = null;
+
+    if (tipo === 'empresa') {
+        const empNorm = jornadaEngine.normalizarEmpresa(empresa || esc.empresa);
+        const colabsEmp = db.data.colaboradores.filter(c => c.ativo !== false && jornadaEngine.normalizarEmpresa(c.empresa) === empNorm);
+        if (colabsEmp.length > 0) {
+            const prev = jornadaEngine.resolverEscalaColaborador(db.data, colabsEmp[0], vigencia_inicio);
+            escalaAnteriorResumo = { id: prev.escala.id, nome: prev.escala.nome };
+        }
+        const atrib = {
+            id: `atrib_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            escala_id: esc.id,
+            tipo: 'empresa',
+            empresa: empNorm,
+            colaborador_id: null,
+            vigencia_inicio,
+            vigencia_fim: vigencia_fim || null,
+            ativa: true,
+            criado_por: req.auth.nome,
+            criado_em: `${dataBR} ${hora.slice(0, 5)}`,
+            criado_em_iso: timestamp
+        };
+        db.data.atribuicoes_escalas.push(atrib);
+        criadas.push(atrib);
+        colabsEmp.forEach(c => afetados.push({ id: c.id, nome: c.nome, empresa: empNorm }));
+    } else if (tipo === 'colaborador' || tipo === 'coletivo') {
+        const ids = Array.isArray(colaborador_ids) ? colaborador_ids : (colaborador_ids ? [colaborador_ids] : []);
+        if (ids.length === 0) return res.status(400).json({ error: 'Selecione ao menos um colaborador.' });
+
+        for (const cid of ids) {
+            const colab = db.data.colaboradores.find(c => c.id === cid);
+            if (!colab) continue;
+            if (!escalaAnteriorResumo) {
+                const prev = jornadaEngine.resolverEscalaColaborador(db.data, colab, vigencia_inicio);
+                escalaAnteriorResumo = { id: prev.escala.id, nome: prev.escala.nome };
+            }
+            const atrib = {
+                id: `atrib_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                escala_id: esc.id,
+                tipo: 'colaborador',
+                empresa: jornadaEngine.normalizarEmpresa(colab.empresa),
+                colaborador_id: colab.id,
+                vigencia_inicio,
+                vigencia_fim: vigencia_fim || null,
+                ativa: true,
+                criado_por: req.auth.nome,
+                criado_em: `${dataBR} ${hora.slice(0, 5)}`,
+                criado_em_iso: timestamp
+            };
+            db.data.atribuicoes_escalas.push(atrib);
+            criadas.push(atrib);
+            afetados.push({ id: colab.id, nome: colab.nome, empresa: jornadaEngine.normalizarEmpresa(colab.empresa) });
+        }
+    } else {
+        return res.status(400).json({ error: 'Tipo de aplicação inválido (use empresa, colaborador ou coletivo).' });
+    }
+
+    registrarHistoricoEscala({
+        admin: req.auth,
+        acao: tipo === 'empresa' ? 'aplicacao_empresa' : (afetados.length > 1 ? 'aplicacao_coletiva' : 'aplicacao_individual'),
+        escala_anterior: escalaAnteriorResumo,
+        nova_escala: { id: esc.id, nome: esc.nome, carga_horaria_semanal: esc.carga_horaria_semanal },
+        vigencia_inicio,
+        colaboradores_afetados: afetados
+    });
+    db.save();
+    broadcastEvent('escala_atualizada', { escala_id: esc.id, vigencia_inicio }, 'all');
+
+    res.json({
+        success: true,
+        atribuicoes: criadas,
+        colaboradores_afetados: afetados,
+        mensagem: `Escala "${esc.nome}" aplicada a ${afetados.length} colaborador(es) a partir de ${formatDateBR(vigencia_inicio)}!`
+    });
+});
+
+app.get('/api/escalas/historico', requireAdmin, (req, res) => {
+    const { empresa, colaborador_id } = req.query;
+    let hist = db.data.historico_escalas || [];
+    if (empresa && empresa !== 'todas') {
+        const empNorm = jornadaEngine.normalizarEmpresa(empresa);
+        hist = hist.filter(h => (h.colaboradores_afetados || []).some(c => jornadaEngine.normalizarEmpresa(c.empresa) === empNorm));
+    }
+    if (colaborador_id) {
+        hist = hist.filter(h => (h.colaboradores_afetados || []).some(c => c.id === colaborador_id));
+    }
+    res.json(hist);
+});
+
+// ========================================================
+// 14C. TAG RECESSO DE FIM DE ANO (OCORRÊNCIA ADMINISTRATIVA)
+// ========================================================
+function resolverColaboradoresRecesso(escopo, empresa, colaborador_ids) {
+    const ativos = (db.data.colaboradores || []).filter(c => c.ativo !== false);
+    if (escopo === 'ambas') return ativos;
+    if (escopo === 'empresa') {
+        const empNorm = jornadaEngine.normalizarEmpresa(empresa);
+        return ativos.filter(c => jornadaEngine.normalizarEmpresa(c.empresa) === empNorm);
+    }
+    const ids = Array.isArray(colaborador_ids) ? colaborador_ids : [];
+    return ativos.filter(c => ids.includes(c.id));
+}
+
+function validarConflitosRecesso({ escopo, empresa, colaborador_ids, data_inicio, data_fim, ignorar_id = null }) {
+    const alvos = resolverColaboradoresRecesso(escopo, empresa, colaborador_ids);
+    const conflitos = [];
+    for (const colab of alvos) {
+        let cur = data_inicio;
+        while (cur <= data_fim) {
+            // 1. Duplicidade com outro recesso ativo
+            const recExist = (db.data.recessos || []).find(r => {
+                if (r.id === ignorar_id || r.status === 'cancelado') return false;
+                if (cur < r.data_inicio || cur > r.data_fim) return false;
+                const empNorm = jornadaEngine.normalizarEmpresa(colab.empresa);
+                return r.escopo === 'ambas' ||
+                    (r.escopo === 'empresa' && jornadaEngine.normalizarEmpresa(r.empresa) === empNorm) ||
+                    (Array.isArray(r.colaborador_ids) && r.colaborador_ids.includes(colab.id));
+            });
+            if (recExist) {
+                conflitos.push(`${colab.nome} já possui RECESSO DE FIM DE ANO em ${formatDateBR(cur)}.`);
+                break;
+            }
+            // 2. Conflito com férias ativas
+            const fer = verificarFeriasAtivas(colab, cur);
+            if (fer.emFerias) {
+                conflitos.push(`${colab.nome} está em Férias em ${formatDateBR(cur)}.`);
+                break;
+            }
+            // 3. Conflito com atestado médico aprovado
+            const atest = jornadaEngine.verificarAtestadoAprovado(db.data, colab, cur);
+            if (atest) {
+                conflitos.push(`${colab.nome} possui Atestado Médico aprovado em ${formatDateBR(cur)}.`);
+                break;
+            }
+            cur = addDaysISO(cur, 1);
+        }
+    }
+    return { alvos, conflitos };
+}
+
+app.get('/api/recessos', requireAuth, (req, res) => {
+    const { empresa, colaborador_id, status } = req.query;
+    let list = db.data.recessos || [];
+
+    if (req.auth.perfil !== 'admin') {
+        const empNorm = jornadaEngine.normalizarEmpresa(req.auth.empresa);
+        list = list.filter(r =>
+            r.status !== 'cancelado' && (
+                r.escopo === 'ambas' ||
+                (r.escopo === 'empresa' && jornadaEngine.normalizarEmpresa(r.empresa) === empNorm) ||
+                (Array.isArray(r.colaborador_ids) && r.colaborador_ids.includes(req.auth.id))
+            )
+        );
+    } else {
+        if (empresa && empresa !== 'todas') {
+            const empNorm = jornadaEngine.normalizarEmpresa(empresa);
+            list = list.filter(r => r.escopo === 'ambas' || jornadaEngine.normalizarEmpresa(r.empresa) === empNorm);
+        }
+        if (colaborador_id) {
+            const c = db.data.colaboradores.find(x => x.id === colaborador_id);
+            const empNorm = c ? jornadaEngine.normalizarEmpresa(c.empresa) : null;
+            list = list.filter(r =>
+                r.escopo === 'ambas' ||
+                (empNorm && r.escopo === 'empresa' && jornadaEngine.normalizarEmpresa(r.empresa) === empNorm) ||
+                (Array.isArray(r.colaborador_ids) && r.colaborador_ids.includes(colaborador_id))
+            );
+        }
+        if (status && status !== 'todos') {
+            list = list.filter(r => r.status === status);
+        }
+    }
+    res.json(list);
+});
+
+app.post('/api/recessos', requireAdmin, (req, res) => {
+    const { escopo, empresa, colaborador_ids, data_inicio, data_fim, modalidade, observacoes } = req.body;
+    if (!data_inicio || !data_fim) return res.status(400).json({ error: 'Informe a data inicial e a data final do recesso.' });
+    if (data_fim < data_inicio) return res.status(400).json({ error: 'A data final não pode ser anterior à data inicial.' });
+
+    const escopoFinal = ['colaborador', 'empresa', 'ambas'].includes(escopo) ? escopo : 'empresa';
+    const { alvos, conflitos } = validarConflitosRecesso({
+        escopo: escopoFinal, empresa, colaborador_ids, data_inicio, data_fim
+    });
+    if (alvos.length === 0) return res.status(400).json({ error: 'Nenhum colaborador ativo selecionado para o recesso.' });
+    if (conflitos.length > 0) {
+        return res.status(409).json({
+            error: `Conflito detectado: ${conflitos.slice(0, 3).join(' | ')}`,
+            conflitos
+        });
+    }
+
+    const { dataBR, hora } = getBrasiliaDateTime();
+    const novo = {
+        id: `rec_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        nome: 'RECESSO DE FIM DE ANO',
+        cor: '#7c3aed',
+        categoria: 'Ocorrência administrativa',
+        escopo: escopoFinal,
+        empresa: escopoFinal === 'ambas' ? 'Ambas as Empresas' : (escopoFinal === 'empresa' ? jornadaEngine.normalizarEmpresa(empresa) : 'Individual'),
+        colaborador_ids: escopoFinal === 'colaborador' ? alvos.map(c => c.id) : alvos.map(c => c.id),
+        colaboradores_nomes: alvos.map(c => c.nome),
+        data_inicio,
+        data_fim,
+        modalidade: modalidade === 'banco_horas' ? 'banco_horas' : 'remunerado',
+        observacoes: (observacoes || '').trim(),
+        status: 'ativo',
+        criado_por: req.auth.nome,
+        criado_em: `${dataBR} ${hora.slice(0, 5)}`
+    };
+
+    db.data.recessos.unshift(novo);
+    db.save();
+    broadcastEvent('recesso_atualizado', { recesso_id: novo.id }, 'all');
+
+    res.json({ success: true, recesso: novo, mensagem: `RECESSO DE FIM DE ANO lançado para ${alvos.length} colaborador(es) (${formatDateBR(data_inicio)} a ${formatDateBR(data_fim)})!` });
+});
+
+app.put('/api/recessos/:id', requireAdmin, (req, res) => {
+    const rec = (db.data.recessos || []).find(r => r.id === req.params.id);
+    if (!rec) return res.status(404).json({ error: 'Lançamento de recesso não encontrado.' });
+
+    const { escopo, empresa, colaborador_ids, data_inicio, data_fim, modalidade, observacoes } = req.body;
+    const escopoFinal = ['colaborador', 'empresa', 'ambas'].includes(escopo) ? escopo : rec.escopo;
+    const ini = data_inicio || rec.data_inicio;
+    const fim = data_fim || rec.data_fim;
+    if (fim < ini) return res.status(400).json({ error: 'A data final não pode ser anterior à data inicial.' });
+
+    const { alvos, conflitos } = validarConflitosRecesso({
+        escopo: escopoFinal,
+        empresa: empresa || rec.empresa,
+        colaborador_ids: colaborador_ids || rec.colaborador_ids,
+        data_inicio: ini,
+        data_fim: fim,
+        ignorar_id: rec.id
+    });
+    if (conflitos.length > 0) {
+        return res.status(409).json({ error: `Conflito detectado: ${conflitos.slice(0, 3).join(' | ')}`, conflitos });
+    }
+
+    const { dataBR, hora } = getBrasiliaDateTime();
+    rec.escopo = escopoFinal;
+    rec.empresa = escopoFinal === 'ambas' ? 'Ambas as Empresas' : (escopoFinal === 'empresa' ? jornadaEngine.normalizarEmpresa(empresa || rec.empresa) : 'Individual');
+    rec.colaborador_ids = alvos.map(c => c.id);
+    rec.colaboradores_nomes = alvos.map(c => c.nome);
+    rec.data_inicio = ini;
+    rec.data_fim = fim;
+    if (modalidade) rec.modalidade = modalidade === 'banco_horas' ? 'banco_horas' : 'remunerado';
+    if (observacoes !== undefined) rec.observacoes = String(observacoes).trim();
+    rec.atualizado_por = req.auth.nome;
+    rec.atualizado_em = `${dataBR} ${hora.slice(0, 5)}`;
+
+    db.save();
+    broadcastEvent('recesso_atualizado', { recesso_id: rec.id }, 'all');
+    res.json({ success: true, recesso: rec, mensagem: 'Recesso atualizado com sucesso!' });
+});
+
+app.post('/api/recessos/:id/cancelar', requireAdmin, (req, res) => {
+    const rec = (db.data.recessos || []).find(r => r.id === req.params.id);
+    if (!rec) return res.status(404).json({ error: 'Lançamento de recesso não encontrado.' });
+
+    const { dataBR, hora } = getBrasiliaDateTime();
+    rec.status = 'cancelado';
+    rec.cancelado_por = req.auth.nome;
+    rec.cancelado_em = `${dataBR} ${hora.slice(0, 5)}`;
+    db.save();
+    broadcastEvent('recesso_atualizado', { recesso_id: rec.id }, 'all');
+    res.json({ success: true, recesso: rec, mensagem: 'Lançamento de recesso cancelado com sucesso!' });
 });
 
 // ========================================================

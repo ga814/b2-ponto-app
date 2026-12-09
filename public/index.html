@@ -160,6 +160,7 @@
                                 </td>
                                 <td class="p-2.5">
                                     <div class="space-y-0.5">
+                                        ${d.tag ? `<span class="inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-purple-700 text-white border border-purple-500">${d.tag.nome}</span>` : ''}
                                         <span class="block text-slate-300 font-medium">${d.situacao}</span>
                                         ${d.teveAjuste ? `
                                             <div class="inline-flex items-center gap-1 text-[9px] text-orange-400 bg-orange-500/10 border border-orange-500/30 px-1.5 py-0.5 rounded-md">
@@ -582,6 +583,7 @@
         }
 
     </style>
+    <script src="/js/gestao_escalas_recesso.js?v=10"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-slate-700 selection:text-white pb-safe">
 
@@ -752,6 +754,9 @@
                     <span>Horário Oficial de Brasília (NTP Seguro)</span>
                 </div>
             </div>
+
+            <!-- Card Somente Leitura: Minha Escala Vigente & Próxima Transição -->
+            <div id="cardMinhaEscalaColab" class="hidden bg-slate-800/90 border border-slate-700 rounded-2xl p-3.5 shadow-sm"></div>
 
             <!-- CARD DE LOCALIZAÇÃO GPS OBRIGATÓRIA -->
             <div class="bg-slate-800/80 rounded-2xl p-4 border border-slate-700 flex items-center justify-between">
@@ -1189,6 +1194,14 @@
                     <i data-lucide="file-check-2" class="w-4 h-4 text-orange-400"></i>
                     <span>Folhas de Ponto (Anexar & Gerenciar)</span>
                 </button>
+                <button onclick="switchRhTab('escalas')" id="tabBtn_escalas" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="clock-4" class="w-4 h-4 text-sky-400"></i>
+                    <span>Gestão de Escalas e Jornadas</span>
+                </button>
+                <button onclick="switchRhTab('recesso')" id="tabBtn_recesso" class="pb-2.5 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-1.5 shrink-0">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-purple-400"></i>
+                    <span>Recesso de Fim de Ano</span>
+                </button>
             </div>
 
             <!-- 1. Tabela Diária COM BOTÃO PARA GABRIEL EDITAR O PONTO -->
@@ -1396,6 +1409,228 @@
                             </tbody>
                         </table>
                     </div>
+                </div>
+            </div>
+
+            <!-- 6. GESTÃO DE ESCALAS E JORNADAS -->
+            <div id="rhTab_escalas" class="hidden space-y-5">
+                <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-outfit font-black text-base text-white">Gestão de Escalas e Jornadas</h3>
+                        <p class="text-xs text-slate-400">Configure escalas por empresa ou colaborador, vigências futuras (ex: 16/12/2026) e acompanhe o histórico.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="filtroEscalaEmpresa" onchange="carregarEscalasRh()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white font-bold">
+                            <option value="todas">Todas as Empresas</option>
+                            <option value="B2 Energia Solar">B2 Energia Solar</option>
+                            <option value="LB Blocos Leves">LB Blocos Leves</option>
+                        </select>
+                        <label class="flex items-center gap-1.5 text-xs text-slate-300 bg-slate-900 border border-slate-700 px-3 py-2 rounded-xl cursor-pointer">
+                            <input type="checkbox" id="chkEscalaInativas" onchange="carregarEscalasRh()" class="accent-orange-500">
+                            <span>Mostrar inativas</span>
+                        </label>
+                        <button onclick="abrirFormEscala()" class="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-slate-950 font-black rounded-xl text-xs transition">+ Nova Escala</button>
+                    </div>
+                </div>
+
+                <!-- Formulário Criar / Editar Escala -->
+                <form id="boxFormEscalaRh" onsubmit="salvarEscalaRh(event)" class="hidden bg-slate-800 border border-orange-500/40 rounded-2xl p-5 space-y-4">
+                    <input type="hidden" id="escEditId">
+                    <div class="flex items-center justify-between">
+                        <h4 id="escFormTitulo" class="font-outfit font-black text-sm text-orange-400">Nova Escala de Trabalho</h4>
+                        <button type="button" onclick="fecharFormEscala()" class="text-xs text-slate-400 hover:text-white">Fechar ✕</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Nome da Escala *</label>
+                            <input type="text" id="escNome" required placeholder="Ex: B2 Comercial 42h" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Escopo</label>
+                            <select id="escEscopo" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                                <option value="empresa">Por Empresa</option>
+                                <option value="individual">Individual / Personalizada</option>
+                                <option value="geral">Geral (Ambas)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Empresa</label>
+                            <select id="escEmpresa" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                                <option value="B2 Energia Solar">B2 Energia Solar</option>
+                                <option value="LB Blocos Leves">LB Blocos Leves</option>
+                                <option value="Todas">Todas</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Tipo de Escala</label>
+                            <input type="text" id="escTipo" value="5x2" placeholder="5x2, 6x1, 12x36" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Carga Semanal Configurada (h) *</label>
+                            <input type="number" step="0.5" min="1" max="60" id="escCargaSemanal" value="42" oninput="recalcularCargaFormEscala()" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Início da Vigência *</label>
+                            <input type="date" id="escVigenciaInicio" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Fim da Vigência (opcional)</label>
+                            <input type="date" id="escVigenciaFim" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-slate-300 font-bold mb-1">Descrição / Observações</label>
+                            <input type="text" id="escDescricao" placeholder="Detalhes da jornada" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto bg-slate-900 rounded-xl border border-slate-700">
+                        <table class="w-full text-xs text-left">
+                            <thead class="bg-slate-950 text-slate-400 uppercase text-[10px]">
+                                <tr>
+                                    <th class="p-2">Dia</th>
+                                    <th class="p-2 text-center">Trabalha</th>
+                                    <th class="p-2">Entrada</th>
+                                    <th class="p-2">Saída</th>
+                                    <th class="p-2">Int. Início</th>
+                                    <th class="p-2">Int. Fim</th>
+                                    <th class="p-2">Int. (min)</th>
+                                    <th class="p-2 text-center">Líquido</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyFormEscalaDias"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="text-slate-300">Carga calculada automaticamente (descontando intervalos): <strong id="escCargaCalculadaTxt" class="text-emerald-400">42h/semana</strong></div>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="fecharFormEscala()" class="px-4 py-2 bg-slate-700 text-white rounded-xl font-bold">Cancelar</button>
+                            <button type="submit" class="px-5 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 rounded-xl font-black">Salvar Escala</button>
+                        </div>
+                    </div>
+                    <div id="escAvisoDivergencia" class="hidden p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-xs font-semibold"></div>
+                </form>
+
+                <!-- Lista de Escalas -->
+                <div id="listaEscalasRh" class="space-y-3"></div>
+
+                <!-- Aplicar Escala (Empresa / Individual / Coletivo) -->
+                <form onsubmit="aplicarEscalaRh(event)" class="bg-slate-800 border border-slate-700 rounded-2xl p-4 space-y-3 text-xs">
+                    <h4 class="font-outfit font-black text-sm text-white">Aplicar / Programar Escala (Empresa, Colaborador ou Coletivo)</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block text-slate-300 font-bold mb-1">Escala</label>
+                            <select id="selectEscalaAplicar" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white"></select>
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Aplicar para</label>
+                            <select id="selectTipoAplicarEscala" onchange="toggleTipoAplicacaoEscala()" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                                <option value="empresa">Empresa Inteira</option>
+                                <option value="colaborador">Colaborador Individual</option>
+                                <option value="coletivo">Seleção Coletiva</option>
+                            </select>
+                        </div>
+                        <div id="wrapAplicarEmpresaEscala">
+                            <label class="block text-slate-300 font-bold mb-1">Empresa</label>
+                            <select id="selectEmpresaAplicarEscala" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                                <option value="B2 Energia Solar">B2 Energia Solar</option>
+                                <option value="LB Blocos Leves">LB Blocos Leves</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Início da Vigência *</label>
+                            <input type="date" id="inputVigenciaAplicarEscala" value="2026-12-16" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Fim da Vigência (opcional)</label>
+                            <input type="date" id="inputVigenciaFimAplicarEscala" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                    </div>
+                    <div id="wrapAplicarColabsEscala" class="hidden">
+                        <label class="block text-slate-300 font-bold mb-1">Selecione os colaboradores (a escala individual tem prioridade sobre a escala geral da empresa):</label>
+                        <div id="boxColabsAplicarEscala" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto bg-slate-900 p-2.5 rounded-xl border border-slate-700"></div>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="submit" class="px-5 py-2 bg-sky-500 hover:bg-sky-600 text-slate-950 font-black rounded-xl transition">Aplicar Escala</button>
+                    </div>
+                </form>
+
+                <!-- Atribuições Ativas & Histórico -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 space-y-2.5">
+                        <h4 class="font-outfit font-black text-sm text-white">Atribuições Individuais / Programadas</h4>
+                        <div id="listaAtribuicoesEscalaRh" class="space-y-2 max-h-64 overflow-y-auto"></div>
+                    </div>
+                    <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 space-y-2.5">
+                        <h4 class="font-outfit font-black text-sm text-white">Histórico de Alterações de Escalas</h4>
+                        <div id="listaHistoricoEscalasRh" class="space-y-2 max-h-64 overflow-y-auto"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. TAG RECESSO DE FIM DE ANO (ROXO) -->
+            <div id="rhTab_recesso" class="hidden space-y-5">
+                <form onsubmit="salvarRecessoRh(event)" class="bg-slate-800 border border-purple-500/40 rounded-2xl p-5 space-y-4 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-purple-700 text-white border border-purple-500">RECESSO DE FIM DE ANO</span>
+                                <span class="text-[11px] text-slate-400">Categoria: Ocorrência administrativa</span>
+                            </div>
+                            <h3 class="font-outfit font-black text-base text-white mt-1">Lançar Recesso de Fim de Ano</h3>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Abrangência</label>
+                            <select id="selectEscopoRecesso" onchange="toggleEscopoRecesso()" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                                <option value="ambas">Ambas as Empresas (B2 + LB)</option>
+                                <option value="empresa">Empresa Específica</option>
+                                <option value="colaborador">Colaboradores Individuais</option>
+                            </select>
+                        </div>
+                        <div id="wrapRecessoEmpresa" class="hidden">
+                            <label class="block text-slate-300 font-bold mb-1">Empresa</label>
+                            <select id="selectEmpresaRecesso" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                                <option value="B2 Energia Solar">B2 Energia Solar</option>
+                                <option value="LB Blocos Leves">LB Blocos Leves</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Data Inicial *</label>
+                            <input type="date" id="inputRecessoInicio" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Data Final *</label>
+                            <input type="date" id="inputRecessoFim" required class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-300 font-bold mb-1">Regra do Recesso</label>
+                            <select id="selectModalidadeRecesso" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                                <option value="remunerado">Remunerado (sem falta, sem desconto)</option>
+                                <option value="banco_horas">Compensado pelo Banco de Horas</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-slate-300 font-bold mb-1">Observações</label>
+                            <input type="text" id="inputRecessoObs" placeholder="Ex: Recesso coletivo autorizado pela diretoria" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                    </div>
+
+                    <div id="wrapRecessoColabs" class="hidden">
+                        <label class="block text-slate-300 font-bold mb-1">Selecione os colaboradores:</label>
+                        <div id="boxColabsRecesso" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto bg-slate-900 p-2.5 rounded-xl border border-slate-700"></div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit" class="px-5 py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-black rounded-xl transition">Lançar RECESSO DE FIM DE ANO</button>
+                    </div>
+                </form>
+
+                <div class="bg-slate-800 border border-slate-700 rounded-2xl p-4 space-y-3">
+                    <h4 class="font-outfit font-black text-sm text-white">Lançamentos Registrados</h4>
+                    <div id="listaRecessosRh" class="space-y-2.5"></div>
                 </div>
             </div>
         </section>
@@ -2359,6 +2594,11 @@
             const saved = localStorage.getItem('b2_ponto_user');
             if (saved) {
                 try {
+                    const savedToken = localStorage.getItem('b2_ponto_token');
+                    if (!savedToken) {
+                        logout();
+                        return;
+                    }
                     currentUser = JSON.parse(saved);
                     renderAppForUser();
                 } catch(e) {
@@ -2385,6 +2625,9 @@
                 if (res.ok && data.success) {
                     currentUser = data.user;
                     localStorage.setItem('b2_ponto_user', JSON.stringify(currentUser));
+                    if (data.token) {
+                        localStorage.setItem('b2_ponto_token', data.token);
+                    }
 
                     if (data.precisa_trocar_senha) {
                         document.getElementById('modalPrimeiroAcesso').classList.remove('hidden');
@@ -2482,6 +2725,9 @@
                 if (res.ok && data.success) {
                     currentUser = data.user;
                     localStorage.setItem('b2_ponto_user', JSON.stringify(currentUser));
+                    if (data.token) {
+                        localStorage.setItem('b2_ponto_token', data.token);
+                    }
                     alert('✅ Dados de contato confirmados com sucesso!');
                     document.getElementById('modalAtualizacaoCadastral').classList.add('hidden');
                     renderAppForUser();
@@ -2496,6 +2742,7 @@
         function logout(motivoAviso) {
             encerrarRealtimeSync();
             localStorage.removeItem('b2_ponto_user');
+            localStorage.removeItem('b2_ponto_token');
             currentUser = null;
             emFeriasState = false;
             document.getElementById('userHeaderInfo').classList.add('hidden');
@@ -2524,6 +2771,7 @@
             showView('viewMeuPonto');
             carregarMeuPontoHoje();
             carregarResumoBancoHorasCard();
+            if (typeof carregarMinhaEscalaColaborador === 'function') carregarMinhaEscalaColaborador();
             iniciarRealtimeSync();
             carregarNotificacoes();
             atualizarStatusPushUI();
@@ -3397,18 +3645,22 @@
         // ========================================================
         function switchRhTab(tab) {
             activeRhTab = tab;
-            ['diario', 'colaboradores', 'solicitacoes', 'espelho', 'folhas'].forEach(t => {
-                document.getElementById(`rhTab_${t}`).classList.add('hidden');
-                document.getElementById(`tabBtn_${t}`).className = 'pb-2.5 border-b-2 border-transparent text-slate-400 flex items-center gap-1.5 shrink-0';
+            ['diario', 'colaboradores', 'solicitacoes', 'espelho', 'folhas', 'escalas', 'recesso'].forEach(t => {
+                document.getElementById(`rhTab_${t}`)?.classList.add('hidden');
+                const btn = document.getElementById(`tabBtn_${t}`);
+                if (btn) btn.className = 'pb-2.5 border-b-2 border-transparent text-slate-400 flex items-center gap-1.5 shrink-0';
             });
-            document.getElementById(`rhTab_${tab}`).classList.remove('hidden');
-            document.getElementById(`tabBtn_${tab}`).className = 'pb-2.5 border-b-2 border-slate-200 text-white font-bold flex items-center gap-1.5 shrink-0';
+            document.getElementById(`rhTab_${tab}`)?.classList.remove('hidden');
+            const activeBtn = document.getElementById(`tabBtn_${tab}`);
+            if (activeBtn) activeBtn.className = 'pb-2.5 border-b-2 border-slate-200 text-white font-bold flex items-center gap-1.5 shrink-0';
 
             if (tab === 'diario') carregarPontosDiarios();
             if (tab === 'colaboradores') carregarColaboradoresGestao();
             if (tab === 'solicitacoes') carregarSolicitacoesRh();
             if (tab === 'espelho') carregarEspelhoPonto();
             if (tab === 'folhas') carregarFolhasPontoRh();
+            if (tab === 'escalas' && typeof carregarEscalasRh === 'function') carregarEscalasRh();
+            if (tab === 'recesso' && typeof carregarRecessosRh === 'function') carregarRecessosRh();
             lucide.createIcons();
         }
 
@@ -3450,15 +3702,16 @@
                         <td class="py-2.5 px-3 text-center font-mono ${c.saida_final ? 'text-orange-400 font-bold' : 'text-slate-500'}">${c.saida_final || '--:--'}</td>
                         <td class="py-2.5 px-3 text-center">
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                c.status === 'RECESSO DE FIM DE ANO' ? 'bg-purple-700 text-white border border-purple-500' :
                                 c.status === 'Em Férias' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30' :
                                 c.status === 'Dispensado' ? 'bg-slate-700 text-slate-300 border border-slate-600' :
                                 c.status === 'Completo' ? 'bg-emerald-500/20 text-emerald-400' :
                                 c.status === 'Em andamento' ? 'bg-amber-500/20 text-amber-400' : 'bg-rose-500/20 text-rose-400'
-                            }">${c.status === 'Em Férias' ? '🏖️ Em Férias' : (c.status === 'Dispensado' ? '🚫 Dispensado' : c.status)}</span>
+                            }">${c.status === 'RECESSO DE FIM DE ANO' ? '🟣 RECESSO DE FIM DE ANO' : (c.status === 'Em Férias' ? '🏖️ Em Férias' : (c.status === 'Dispensado' ? '🚫 Dispensado' : c.status))}</span>
                         </td>
                         <td class="py-2.5 px-3 text-center">
                             <div class="inline-flex items-center gap-1.5">
-                                ${(!c.emFerias && !c.dispensadoPonto && c.status !== 'Completo') ? `
+                                ${(!c.emFerias && !c.emRecesso && !c.dispensadoPonto && c.status !== 'Completo') ? `
                                     <button onclick="cobrarPontoColaborador('${c.id}', '${c.nome.replace(/'/g, '')}')" class="px-2 py-1 bg-rose-500/15 hover:bg-rose-600 border border-rose-500/40 text-rose-300 hover:text-white font-bold rounded-lg text-[11px] transition inline-flex items-center gap-1 shadow-sm" title="Enviar notificação cobrando o registro de ponto obrigatório">
                                         <i data-lucide="bell-ring" class="w-3 h-3"></i>
                                         <span>Cobrar</span>
@@ -4497,15 +4750,19 @@
                     container.innerHTML = '<p class="text-slate-400 text-center py-4">Nenhum documento anexado ainda.</p>';
                     return;
                 }
-                const tipoLabel = { holerite: 'Holerite', certificado: 'Certificado', documento: 'Assinado' };
+                const tipoLabel = { holerite: 'Holerite', certificado: 'Certificado', documento: 'Assinado', folha_ponto: 'Folha de Ponto' };
                 container.innerHTML = docs.map(d => `
-                    <div class="p-2.5 bg-slate-900 border border-slate-700/80 rounded-xl flex items-center justify-between gap-2">
+                    <div class="p-2.5 bg-slate-900 border ${d.vinculo_pendente ? 'border-amber-500/60' : 'border-slate-700/80'} rounded-xl flex items-center justify-between gap-2">
                         <div class="min-w-0">
                             <span class="font-bold text-white block text-[11px] truncate">${d.titulo || d.competencia || 'Documento'}</span>
-                            <span class="text-[10px] text-slate-400 block truncate">${d.colaborador_nome} · ${tipoLabel[d.tipo_doc] || d.tipo_doc} · ${d.data_disponibilizado || d.data_emissao || d.data_envio || d.data_assinatura || ''}</span>
+                            <span class="text-[10px] text-slate-400 block truncate">${d.colaborador_nome} · <strong class="text-orange-300">${d.empresa || ''}</strong> · ${tipoLabel[d.tipo_doc] || d.tipo_doc} · ${d.data_disponibilizado || d.data_emissao || d.data_envio || d.data_assinatura || ''}</span>
+                            ${d.vinculo_pendente ? `<span class="text-[10px] text-amber-300 font-bold block">🔒 LGPD: Indisponível para funcionários até vincular colaborador</span>` : `<span class="text-[10px] text-emerald-400/90 block">🔒 Acesso exclusivo do colaborador (link temporário)</span>`}
                             ${d.arquivo_nome ? `<span class="text-[10px] text-emerald-400 block truncate">📎 ${d.arquivo_nome}</span>` : `<span class="text-[10px] text-amber-400 block">⚠️ Sem arquivo anexado (clique em Anexar PDF)</span>`}
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
+                            ${d.vinculo_pendente ? `
+                                <button type="button" onclick="vincularDocumentoOrfaoRh('${d.tipo_doc}', '${d.id}')" class="px-2 py-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-lg text-[10px] transition">Vincular</button>
+                            ` : ''}
                             ${d.arquivo_url ? `
                                 <a href="${d.arquivo_url}" target="_blank" rel="noopener" class="px-2 py-1 bg-orange-500 hover:bg-orange-600 text-slate-950 font-bold rounded-lg text-[10px] transition" title="Visualizar documento">
                                     Ver
