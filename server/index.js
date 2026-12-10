@@ -22,7 +22,7 @@ try {
 
 const app = express();
 const PORT = process.env.PORT || 3060;
-const APP_VERSION = '2026.12.09-v10';
+const APP_VERSION = '2026.12.10-v11';
 
 app.use(cors());
 app.use(express.json({ limit: '25mb' }));
@@ -3162,6 +3162,21 @@ async function iniciarServidor() {
 
     setInterval(executarMonitorPontoObrigatorio, 60 * 1000);
     setTimeout(executarMonitorPontoObrigatorio, 10 * 1000);
+
+    // Keep-alive automático em produção (Render Free Tier dorme após 15 min sem tráfego)
+    const publicUrl = process.env.RENDER_EXTERNAL_URL || (process.env.NODE_ENV === 'production' ? 'https://b2-ponto-app.onrender.com' : null);
+    if (publicUrl) {
+        const httpsMod = require('https');
+        const pingSelf = () => {
+            try {
+                httpsMod.get(`${publicUrl.replace(/\/$/, '')}/api/version`, { timeout: 15000 }, (r) => {
+                    r.resume();
+                }).on('error', () => {});
+            } catch {}
+        };
+        setInterval(pingSelf, 9 * 60 * 1000); // a cada 9 minutos
+        console.log(`💓 [KEEP-ALIVE] Auto-ping ativo a cada 9 min em ${publicUrl}/api/version`);
+    }
 
     app.listen(PORT, () => {
         console.log(`🚀 [B2 PONTO APP] Servidor v${APP_VERSION} rodando com sucesso em http://localhost:${PORT}`);

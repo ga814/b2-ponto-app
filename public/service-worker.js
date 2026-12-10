@@ -1,4 +1,4 @@
-const CACHE_NAME = 'b2-ponto-v10';
+const CACHE_NAME = 'b2-ponto-v11';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -41,20 +41,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first para garantir atualização automática imediata após deploy
+  // Stale-While-Revalidate: abre instantaneamente pelo cache e atualiza em segundo plano
   if (event.request.method === 'GET') {
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const responseClone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseClone).catch(() => {});
-            });
-          }
-          return response;
-        })
-        .catch(() => caches.match(event.request))
+      caches.match(event.request).then((cachedResponse) => {
+        const networkFetch = fetch(event.request)
+          .then((response) => {
+            if (response && response.status === 200 && response.type === 'basic') {
+              const responseClone = response.clone();
+              caches.open(CACHE_NAME).then((cache) => {
+                cache.put(event.request, responseClone).catch(() => {});
+              });
+            }
+            return response;
+          })
+          .catch(() => cachedResponse);
+
+        return cachedResponse || networkFetch;
+      })
     );
   }
 });
